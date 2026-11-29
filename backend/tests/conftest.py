@@ -1,0 +1,40 @@
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from app import models  # noqa: F401
+from app.core.database import Base, get_db
+from app.main import app
+from app.modules.nutrition.seed import seed_foods
+
+
+@pytest.fixture()
+def db_session():
+    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    Base.metadata.create_all(engine)
+    Session = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
+    with Session() as s:
+        seed_foods(s)
+    yield Session
+    engine.dispose()
+
+
+@pytest.fixture()
+def client(db_session):
+    def override():
+        db = db_session()
+        try:
+            yield db
+        finally:
+            db.close()
+
+    app.dependency_overrides[get_db] = override
+    with TestClient(app) as c:
+        yield c
+    app.dependency_overrides.clear()
+
+
+def as_user(uid: str) -> dict:
+    return {"X-User-Id": uid}

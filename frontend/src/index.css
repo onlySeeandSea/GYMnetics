@@ -1,0 +1,66 @@
+@import 'tailwindcss';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Design tokens. Dark is the primary theme; light is secondary. */
+:root {
+  --background: #f6f7f8;
+  --surface: #ffffff;
+  --surface-2: #f0f2f4;
+  --border: #e2e5e9;
+  --foreground: #0d0f12;
+  --muted: #5b6470;
+  --accent: #16a34a;
+  --accent-soft: #dcfce7;
+  --accent-fg: #ffffff;
+  --warning: #b45309;
+  --danger: #b91c1c;
+  --info: #2563eb;
+}
+.dark {
+  --background: #0a0b0d;
+  --surface: #121418;
+  --surface-2: #191c21;
+  --border: #252930;
+  --foreground: #eef0f3;
+  --muted: #8b93a0;
+  --accent: #22c55e;
+  --accent-soft: #0f2a1a;
+  --accent-fg: #04130a;
+  --warning: #f59e0b;
+  --danger: #f87171;
+  --info: #60a5fa;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-border: var(--border);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-fg: var(--accent-fg);
+  --color-warning: var(--warning);
+  --color-danger: var(--danger);
+  --color-info: var(--info);
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Barlow Condensed', 'Arial Narrow', 'Inter', ui-sans-serif, system-ui, sans-serif;
+}
+
+html, body, #root { height: 100%; }
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: 'tnum' 1, 'cv11' 1;
+}
+* { border-color: var(--border); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+input[type='number']::-webkit-inner-spin-button { opacity: 0.4; }
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* Grid children may shrink below their content width (prevents mobile overflow). */
+.grid > * { min-width: 0; }

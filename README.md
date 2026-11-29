@@ -1,0 +1,75 @@
+# GYMnetics
+
+**AI-powered fitness, nutrition and body progression platform.**
+
+> Genetics set the starting point. Discipline builds the results.
+> **DISCIPLINE IS THE KEY.**
+
+GYMnetics combines body analysis (BMR/TDEE/macros), macro and micronutrient tracking, a food scanner workflow,
+gym and calisthenics training, supplements, hydration, progress analytics and an adaptive personalization engine.
+
+This repository is the **Milestone 0–1 MVP**: a working, responsive web app plus a FastAPI backend foundation.
+See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) for what is prototype-only.
+
+## Repository layout
+
+```
+frontend/   React 19 + TypeScript + Vite + Tailwind CSS 4 (shadcn-style components), Recharts, Lucide, React Router
+backend/    Python FastAPI + Pydantic + SQLAlchemy 2 + Alembic (SQLite locally, PostgreSQL in production)
+docs/       Architecture, database, API, roadmap, decisions, limitations
+scripts/    Shared tooling (e.g. export the sample food dataset to the backend seed)
+docker-compose.yml   Local PostgreSQL
+```
+
+## Quick start
+
+Requirements: Node 20+ (22 recommended), Python 3.11+.
+
+### Frontend (works on its own — data is stored in the browser)
+
+```bash
+cd frontend
+npm install
+npm run dev          # http://localhost:5173
+```
+
+### Backend (optional for the MVP screens; required for API work)
+
+```bash
+cd backend
+python -m venv .venv
+# Windows: .venv\Scripts\activate    macOS/Linux: source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env                 # SQLite by default
+alembic upgrade head                 # create tables
+uvicorn app.main:app --reload        # http://localhost:8000/docs
+```
+
+The Vite dev server proxies `/api` to `http://localhost:8000`.
+
+To use PostgreSQL: `docker compose up -d db`, set `GYMNETICS_DATABASE_URL=postgresql+psycopg://gymnetics:change-me@localhost:5432/gymnetics` in `backend/.env`, then `alembic upgrade head`.
+
+### Tests
+
+```bash
+cd frontend && npm test                 # Vitest: calculations, personalization, onboarding UI
+cd backend  && pytest                   # Pytest: calculations, API, per-user isolation, personalization rules
+cd frontend && npx playwright test      # E2E (needs dev server + `npx playwright install chromium`)
+```
+
+### Production build
+
+```bash
+cd frontend && npm run build   # static files in frontend/dist (relative paths, hash routing → Capacitor-ready)
+```
+
+## Documentation
+
+- [Project overview](docs/PROJECT_OVERVIEW.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Database design](docs/DATABASE_DESIGN.md)
+- [API documentation](docs/API_DOCUMENTATION.md)
+- [Development roadmap](docs/DEVELOPMENT_ROADMAP.md)
+- [Decisions](docs/DECISIONS.md)
+- [Known limitations](docs/KNOWN_LIMITATIONS.md)
+- [Changelog](CHANGELOG.md)

@@ -1,0 +1,18 @@
+# Local PostgreSQL for development. Start with: docker compose up -d db
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: gymnetics
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
+      POSTGRES_DB: gymnetics
+    ports:
+      - "5432:5432"
+    volumes:
+      - gymnetics-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U gymnetics"]
+      interval: 5s
+      retries: 10
+volumes:
+  gymnetics-pg:

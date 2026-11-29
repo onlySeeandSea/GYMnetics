@@ -1,0 +1,52 @@
+from contextlib import asynccontextmanager
+
+from fastapi import APIRouter, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+
+from app.core.config import get_settings
+from app import models  # noqa: F401
+from app.core.database import SessionLocal
+from app.modules.body.router import router as body_router
+from app.modules.nutrition.router import router as nutrition_router
+from app.modules.nutrition.seed import seed_foods
+from app.modules.personalization.router import router as personalization_router
+from app.modules.scanner.router import router as scanner_router
+from app.modules.users.router import router as users_router
+from app.modules.workouts.router import router as workouts_router
+
+settings = get_settings()
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    # Schema is managed by Alembic (`alembic upgrade head`). Seeding is idempotent.
+    with SessionLocal() as db:
+        try:
+            seed_foods(db)
+        except Exception:  # tables not migrated yet
+            db.rollback()
+    yield
+
+
+app = FastAPI(title=settings.app_name, version=settings.version, lifespan=lifespan,
+              description="GYMnetics modular-monolith API. Genetics set the starting point. Discipline builds the results.")
+app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["*"], allow_headers=["*"])
+
+api = APIRouter(prefix="/api")
+
+
+@api.get("/health", tags=["system"])
+def health():
+    db_status = "ok"
+    try:
+        with SessionLocal() as db:
+            db.execute(text("SELECT 1"))
+    except Exception:
+        db_status = "unavailable"
+    return {"status": "ok", "database": db_status, "version": settings.version}
+
+
+for r in (body_router, nutrition_router, workouts_router, personalization_router, scanner_router, users_router):
+    api.include_router(r)
+app.include_router(api)

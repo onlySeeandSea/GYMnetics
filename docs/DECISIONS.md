@@ -1,0 +1,29 @@
+# Architecture decisions and requirement reconciliation
+
+## Requirement conflicts identified (and how they were resolved)
+
+| # | Conflict | Resolution |
+|---|---|---|
+| C1 | The kickoff note announced three prompts; four were sent (Prompt 4: adaptive personalization). | Treated all four as one specification. Prompt 3 is the assignment; Prompt 4's "initial implementation" stage is included. |
+| C2 | "Do not hardcode data as a replacement for real backend functionality" vs. "use a clearly identified sample food dataset initially" and a frontend-first MVP. | The MVP screens use a local store (localStorage) with backend-shaped records, and the backend implements the same catalogue, logs and engines with migrations and tests. The sample dataset is labelled "Illustrative" everywhere. Wiring screens to the API is the first task of Milestone 2. |
+| C3 | "Use relevant Philippine dietary reference values … verify the source and edition before implementation." | The PDRI edition couldn't be verified in this session, so micronutrient references use US IOM/NASEM DRIs (adults 19–50), labelled as such in the UI. PDRI support is a tracked limitation. |
+| C4 | "Do not build all modules in one uncontrolled implementation" vs. Prompt 3 asking for features A–G in the first MVP. | Each area is an isolated feature module with its own pure domain logic and tests. Depth is intentionally limited where it would need backend/auth (sharing, photos, notifications). |
+| C5 | Personalization "disabled" semantics: what still applies? | When disabled: no behaviour events, no learned/feedback scoring, no suggestions, generic recommendations. Allergies and dietary restrictions still filter results (safety). |
+| C6 | shadcn/ui is listed in the stack, but its CLI generates Radix-based files on demand. | Components are written locally in shadcn's pattern (Tailwind + `class-variance-authority` + `tailwind-merge`) without Radix for now. Radix primitives can be added per component when a dialog/popover needs them. |
+
+## Decisions
+
+- **D1 Modular monolith.** One FastAPI app with `modules/<domain>` (models, schemas, service, router) and one React app with `features/<domain>` + `domain/` logic.
+- **D2 Pure domain layer in the frontend.** All calculations are plain TypeScript functions (`src/domain`), unit-tested, and mirrored in Python services tested against the same reference values.
+- **D3 Mifflin-St Jeor first.** Optional body-fat % is recorded but not used yet; Katch-McArdle can be offered when body fat is known.
+- **D4 Goal rules are explicit constants** (deficit/surplus %, g/kg protein, fat share, 0.6 g/kg fat floor, 14 g fiber per 1000 kcal) and shown to the user as assumptions.
+- **D5 Nutrients per 100 g, `null` = unknown.** Aggregation reports `unknownCount`; recipes return unknown when no ingredient has data. Logs store a nutrient snapshot.
+- **D6 Supplements are counted only through supplement logs**, never also as foods, to avoid double counting (whey protein contributes to protein this way).
+- **D7 Weight trend** uses an exponentially weighted moving average (α = 0.1) and least-squares weekly rate, so daily water swings are not read as progress.
+- **D8 Progression** uses double progression (reps first, then load: +2.5 kg upper / +5 kg lower body; reduce assistance for assisted calisthenics). Suggestions pre-fill values only.
+- **D9 HashRouter + relative asset paths** so the build runs from `file://` and inside Capacitor's WebView without server rewrites.
+- **D10 Zustand + localStorage** for MVP persistence: small, typed, offline by default.
+- **D11 Tailwind CSS 4** with CSS-variable design tokens for dark (primary) and light themes.
+- **D12 SQLite locally, PostgreSQL in production** via `GYMNETICS_DATABASE_URL`; JSON columns are portable across both. Alembic uses batch mode on SQLite.
+- **D13 Dev identity header** (`X-User-Id`) to build and test per-user isolation before auth. Never to be enabled in production (`GYMNETICS_ALLOW_DEV_USER_HEADER=false`).
+- **D14 No paid services.** USDA FDC (free API key) and Open Food Facts adapters are interfaces only; nothing calls external APIs yet.
