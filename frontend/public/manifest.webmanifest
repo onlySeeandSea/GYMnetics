@@ -1,10 +1,24 @@
 {
+  "id": "./",
   "name": "GYMnetics",
   "short_name": "GYMnetics",
   "description": "Genetics set the starting point. Discipline builds the results.",
   "start_url": "./",
+  "scope": "./",
   "display": "standalone",
+  "orientation": "any",
   "background_color": "#0a0b0d",
   "theme_color": "#0a0b0d",
-  "icons": [{ "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }]
+  "categories": ["health", "fitness", "lifestyle"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "Log food", "url": "./#/nutrition", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Start workout", "url": "./#/workouts", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Log water", "url": "./#/hydration", "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }] }
+  ]
 }

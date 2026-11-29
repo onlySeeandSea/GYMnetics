@@ -5,6 +5,7 @@ import { useApp } from '@/store/useApp'
 import { cn } from '@/lib/utils'
 import { Logo } from './Logo'
 import { SyncStatus } from '@/features/account/AccountPanel'
+import { UpdateBanner } from '@/pwa/PwaBanners'
 
 export const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, primary: true },
@@ -71,7 +72,7 @@ export function Layout() {
 
       <div className="min-w-0">
         {/* Mobile top bar */}
-        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-background/90 px-4 py-3 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-background/90 px-4 pb-3 pt-[calc(0.75rem+env(safe-area-inset-top))] backdrop-blur lg:hidden">
           <Logo compact />
           <ThemeToggle />
         </header>
@@ -93,6 +94,8 @@ export function Layout() {
             More
           </button>
         </nav>
+
+        <UpdateBanner />
 
         {moreOpen && (
           <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label="More sections">

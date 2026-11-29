@@ -53,7 +53,7 @@ Filipino foods from the FNRI tables are added with the validating importer:
 `python -m app.modules.nutrition.fct_import data/fnri_foods.csv` (dry run), then `--commit`. Start from
 `backend/data/fnri_template.csv`.
 
-For a deployed backend (or the future Android build) set `VITE_API_URL=https://your-host/api` when building the frontend, and set `GYMNETICS_ENVIRONMENT=production` plus a random `GYMNETICS_JWT_SECRET` on the server.
+For a deployed backend (or the Android build) set `VITE_API_URL=https://your-host/api` when building the frontend, and set `GYMNETICS_ENVIRONMENT=production` plus a random `GYMNETICS_JWT_SECRET` on the server.
 
 To use PostgreSQL: `docker compose up -d db`, set `GYMNETICS_DATABASE_URL=postgresql+psycopg://gymnetics:change-me@localhost:5432/gymnetics` in `backend/.env`, then `alembic upgrade head`.
 
@@ -63,14 +63,19 @@ To use PostgreSQL: `docker compose up -d db`, set `GYMNETICS_DATABASE_URL=postgr
 cd frontend && npm test                 # Vitest: calculations, personalization, onboarding UI
 cd backend  && pytest                   # Pytest: calculations, API, per-user isolation, personalization rules
 cd frontend && npx playwright test      # E2E incl. two-device sync (needs backend + dev server + `npx playwright install chromium`)
+# The offline E2E needs a production build served by `npm run build && npx vite preview --port 4173`
 # The food-database E2E needs the mock APIs: node e2e/support/mock-food-apis.mjs, and the backend started with the env vars in that file
 ```
 
 ### Production build
 
 ```bash
-cd frontend && npm run build   # static files in frontend/dist (relative paths, hash routing → Capacitor-ready)
+cd frontend && npm run build   # static files in frontend/dist, with an offline service worker (installable PWA)
+npm run android:sync           # copy the build into the Android project (see docs/ANDROID.md)
 ```
+
+The Android app is built in Android Studio from `frontend/android`. Step-by-step instructions, including how to point
+it at your backend, are in [docs/ANDROID.md](docs/ANDROID.md).
 
 ## Documentation
 
@@ -79,6 +84,7 @@ cd frontend && npm run build   # static files in frontend/dist (relative paths, 
 - [Database design](docs/DATABASE_DESIGN.md)
 - [API documentation](docs/API_DOCUMENTATION.md)
 - [Development roadmap](docs/DEVELOPMENT_ROADMAP.md)
+- [Android app and installable web app](docs/ANDROID.md)
 - [Decisions](docs/DECISIONS.md)
 - [Known limitations](docs/KNOWN_LIMITATIONS.md)
 - [Changelog](CHANGELOG.md)

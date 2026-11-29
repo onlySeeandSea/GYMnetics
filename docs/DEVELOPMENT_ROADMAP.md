@@ -13,7 +13,7 @@ Legend: ✅ done · 🟡 partial · ⏳ planned
 | M6 | Workout builder, hypertrophy/strength/calisthenics progression | 🟡 most done locally |
 | M7 | Hydration, supplements, habits and notifications | 🟡 tracking done, notifications pending |
 | M8 | Progress analytics and AI assistant | 🟡 analytics done, assistant pending |
-| M9 | PWA and Android APK (Capacitor) | ⏳ manifest + hash routing ready |
+| M9 | PWA and Android APK (Capacitor) | ✅ offline PWA + Android project (APK built in Android Studio) |
 | P4 | Adaptive personalization | 🟡 initial stage done; next stage partial |
 
 ## M2 acceptance (done)
@@ -32,7 +32,15 @@ Legend: ✅ done · 🟡 partial · ⏳ planned
 4. App: database search, barcode lookup (typed or from a photo), source badges and data warnings, database foods saved to My foods. ✅
 5. Tests: adapters, mapping, cache, importer, UI, and an E2E journey against the real backend with mocked APIs. ✅
 
-## Recommended next milestone: M9 — PWA and Android (Capacitor)
+## M9 acceptance (done)
 
-Service worker for offline loading, installable PWA, Capacitor Android project and APK build instructions. M6/M7
-follow-ups (notifications, habit reminders) fit naturally after that because they need the native shell.
+1. Installable PWA: icons (incl. maskable), shortcuts, service worker precaching the app shell, offline start, update prompt, install button. ✅
+2. Android project via Capacitor with app id `com.gymnetics.app`, launcher icons, splash, camera permission, build scripts and instructions. ✅
+3. Tests: service-worker builder unit tests; E2E that installs the service worker on a production build and reloads offline. ✅
+4. Not verified: compiling the APK and running it on a device (no Android SDK in the build environment).
+
+## Recommended next milestone: M7 — habits and reminders
+
+Notification delivery for water, supplements and training (web notifications in the PWA, Capacitor Local
+Notifications in the Android app), using the reminder preferences that are already saved. After that: M8's AI
+assistant and M5's recognition model, which both need a decision on a model provider.

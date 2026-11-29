@@ -19,7 +19,8 @@
 - AI fitness and nutrition assistant.
 - Push notifications / reminders delivery (preferences are saved), sleep tracking.
 - Progress photos, exercise video demonstrations.
-- PWA service worker / offline sync; Capacitor Android project.
+- **No APK built yet.** The Android project is generated and configured, but the build environment had no Android SDK, so it hasn't been compiled or run on a device. Build it in Android Studio (docs/ANDROID.md) and report anything odd, especially camera access and the status-bar area.
+- Native extras not added yet: push notifications, secure token storage, hardware back-button handling beyond the WebView default, iOS project.
 - Personalization "next stage" items partly done (events, feedback, meal-time patterns, suggestions); workout-schedule pattern detection and context-aware assistant are not.
 
 ## Other

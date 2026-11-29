@@ -33,6 +33,9 @@
 - **D19 Stdlib scrypt + PyJWT (HS256).** No native build dependencies (works on Windows without compilers). Production refuses to start without a strong secret and disables the dev header.
 - **D20 Migration 2 recreates food_logs/workout_sessions** rather than converting integer ids, because no production data existed.
 - **D14 No paid services.** USDA FoodData Central (free key) and Open Food Facts (free, no key) are the only external services. Both can be turned off with `GYMNETICS_EXTERNAL_FOODS_ENABLED=false`.
+- **D26 Hand-written service worker instead of a PWA plugin.** About 40 lines, generated from the build's file list, no Workbox dependency, and the caching rules are easy to read and test.
+- **D27 Updates wait for the user.** A new service worker doesn't take over until "Reload" is pressed, so a workout in progress never has its code replaced underneath it.
+- **D28 Capacitor bundles the web build** instead of loading a hosted URL, so the Android app works offline from first launch and doesn't depend on a web host. Plain-HTTP backends are allowed only in explicit dev builds (`CAP_DEV_CLEARTEXT=1`).
 - **D21 External foods go through the backend, not the browser.** Keeps the USDA key off devices, gives one place for unit mapping and caching, and lets `/food-logs` reference fetched foods. The app stays offline-first: foods you log from a database are saved to My foods and sync like custom foods.
 - **D22 Cache external records in `food_items`.** Searches keep working while a source is down; barcode lookups refresh after 30 days and fall back to a stale copy (flagged) when the source is unreachable.
 - **D23 Conservative safety for records that don't state allergens or diet.** USDA has no allergen data and neither source classifies diets, so such foods are tagged and excluded from recommendations for users with allergies or restrictions. Open Food Facts traces count as allergens.

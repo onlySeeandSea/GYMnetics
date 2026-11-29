@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.4.0 — 2026-11-29 — Milestone 9: installable app and Android project
+
+### Added
+- Installable PWA: PNG and maskable icons, Apple touch icon, manifest shortcuts (Log food, Start workout, Log water).
+- Offline support: a service worker generated at build time precaches the app shell; pages fall back to the cached app offline; `/api/` is never cached. New releases wait for a "Reload" prompt.
+- "Install the app" card on the Account page.
+- Android app project (Capacitor 8, `com.gymnetics.app`) with launcher icons, splash images and camera permission. `npm run android:sync`, `npm run android:open`, `npm run icons`. Build guide in docs/ANDROID.md.
+- Safe-area padding for the mobile header in standalone/Android mode.
+- Tests: service-worker builder unit tests; E2E that loads a production build offline. It caught a real bug (cache lookups ignoring module-script Vary headers), now fixed.
+
 ## 0.3.0 — 2026-11-29 — Milestone 4: real food databases
 
 ### Added

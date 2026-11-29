@@ -107,7 +107,10 @@ photo ──► FoodRecognizer (CV model) ──► candidate food IDs + confide
 
 - Responsive layout with a mobile bottom navigation and safe-area insets.
 - Relative asset paths (`base: './'`) and `HashRouter` so the built app works from `file://` and inside Capacitor.
-- PWA manifest included; service worker and offline sync come in Milestone 9, then Capacitor → Android APK.
+- PWA: manifest with icons and shortcuts; a service worker generated at build time (`src/pwa/serviceWorker.ts`, Vite
+  plugin in `vite.config.ts`) precaches the app shell, never caches `/api/`, and waits for the user before updating.
+- Android: Capacitor project in `frontend/android` bundles `dist/`. The service worker is skipped inside the native
+  app. See [ANDROID.md](ANDROID.md).
 
 ## Testing strategy
 

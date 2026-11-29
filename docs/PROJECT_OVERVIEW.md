@@ -45,5 +45,8 @@ their bodies, what they eat, how they train and how they progress.
 | Hydration: personalized estimate, fluid-restriction handling, logging, history | Done |
 | Progress: weight with trend line, measurements, training volume, nutrition consistency | Done |
 | Personalization (initial stage + parts of next stage) | Done (rule-based) |
-| Backend API: body, foods, food logs, workouts, personalization, scanner boundary, export/delete | Foundation done; frontend not yet wired to it |
-| Auth, AI assistant, notifications, barcode, external food databases, PWA offline, Android APK | Planned |
+| Backend API: body, foods, food logs, workouts, personalization, scanner boundary, export/delete | Done |
+| Accounts and offline-first sync across devices | Done |
+| External food databases (USDA, Open Food Facts), barcode lookup, FNRI importer | Done (FNRI data entry pending) |
+| Installable PWA with offline support; Android project (Capacitor) | Done (APK built in Android Studio) |
+| AI assistant, food recognition model, notifications | Planned |
