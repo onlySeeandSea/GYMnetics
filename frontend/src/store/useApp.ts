@@ -8,6 +8,8 @@ import { defaultProfile } from '@/domain/personalization'
 import type { RoutineTemplate } from '@/data/exercises'
 import type { HydrationInputs } from '@/domain/hydration'
 import { uid, todayISO } from '@/lib/utils'
+import type { SleepEntry } from '@/domain/sleep'
+import { photoStore } from '@/services/photoStore'
 
 /**
  * Client store — the offline-first local copy of the user's data.
@@ -70,6 +72,7 @@ export interface SupplementLog {
 
 export interface WaterLog { id: string; date: string; at: string; ml: number; demo?: boolean; updatedAt?: string }
 export interface WeightLog { id: string; date: string; kg: number; demo?: boolean; updatedAt?: string }
+export interface SleepLog extends SleepEntry { id: string; note?: string; demo?: boolean; updatedAt?: string }
 export interface MeasurementLog {
   id: string
   date: string
@@ -86,7 +89,7 @@ export type WidgetId = 'calories' | 'macros' | 'workout' | 'hydration' | 'weight
 export const ALL_WIDGETS: WidgetId[] = ['calories', 'macros', 'workout', 'recommendations', 'hydration', 'weight', 'habits']
 
 /** Array collections that sync record-by-record. Keys match the server's collection names. */
-export const LIST_COLLECTIONS = ['foodLogs', 'workouts', 'weights', 'measurements', 'waterLogs', 'supplements', 'supplementLogs', 'recipes', 'customRoutines', 'customFoods'] as const
+export const LIST_COLLECTIONS = ['foodLogs', 'workouts', 'weights', 'measurements', 'waterLogs', 'supplements', 'supplementLogs', 'recipes', 'customRoutines', 'customFoods', 'sleepLogs'] as const
 export type ListCollection = (typeof LIST_COLLECTIONS)[number]
 
 export interface Tombstone { collection: ListCollection; id: string; deletedAt: string }
@@ -123,6 +126,7 @@ export interface AppState {
   supplements: Supplement[]
   supplementLogs: SupplementLog[]
   waterLogs: WaterLog[]
+  sleepLogs: SleepLog[]
   hydration: Omit<HydrationInputs, 'weightKg'>
   weights: WeightLog[]
   measurements: MeasurementLog[]
@@ -156,6 +160,9 @@ export interface AppState {
   removeWaterLog: (id: string) => void
   setHydration: (h: Partial<AppState['hydration']>) => void
   logWeight: (kg: number, date?: string) => void
+  /** One entry per wake date; logging the same date again updates it. */
+  logSleep: (e: Omit<SleepLog, 'id'>) => void
+  removeSleepLog: (id: string) => void
   logMeasurement: (m: Omit<MeasurementLog, 'id'>) => void
   setPersonalization: (patch: Partial<PersonalizationProfile>) => void
   resetLearned: () => void
@@ -186,6 +193,7 @@ const initial = {
   supplements: [],
   supplementLogs: [],
   waterLogs: [],
+  sleepLogs: [],
   hydration: { exerciseMinutes: 60, sweatRate: 'average' as const, climate: 'hot_humid' as const, fluidRestricted: false, restrictionMl: null },
   weights: [],
   measurements: [],
@@ -254,6 +262,13 @@ export const useApp = create<AppState>()(
       removeWaterLog: (id) => set((s) => ({ waterLogs: s.waterLogs.filter((w) => w.id !== id), tombstones: [...s.tombstones, tomb('waterLogs', id)] })),
       setHydration: (h) => set((s) => ({ hydration: { ...s.hydration, ...h }, settingsUpdatedAt: now() })),
 
+      logSleep: (e) =>
+        set((s) => {
+          const existing = s.sleepLogs.find((x) => x.date === e.date)
+          const entry = stamp({ ...e, id: existing?.id ?? uid() })
+          return { sleepLogs: [entry, ...s.sleepLogs.filter((x) => x.date !== e.date)].sort((a, b) => b.date.localeCompare(a.date)) }
+        }),
+      removeSleepLog: (id) => set((s) => ({ sleepLogs: s.sleepLogs.filter((x) => x.id !== id), tombstones: [...s.tombstones, tomb('sleepLogs', id)] })),
       logWeight: (kg, date) =>
         set((s) => {
           const d = date ?? todayISO()
@@ -304,7 +319,11 @@ export const useApp = create<AppState>()(
           measurements: s.measurements.filter((x) => !x.demo),
           supplementLogs: s.supplementLogs.filter((x) => !x.demo),
         })),
-      resetAll: () => set({ ...initial, personalization: defaultProfile(), theme: get().theme, sync: initialSync }),
+      resetAll: () => {
+        // Progress photos live outside this store (IndexedDB, device only); clearing the device clears them too.
+        void photoStore.clear().catch(() => {})
+        set({ ...initial, personalization: defaultProfile(), theme: get().theme, sync: initialSync })
+      },
 
       setAuth: (a) => set(a ? { auth: a } : { auth: null, sync: initialSync }),
       setSync: (patch) => set((s) => ({ sync: { ...s.sync, ...patch } })),

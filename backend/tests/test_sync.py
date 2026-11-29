@@ -104,3 +104,23 @@ def test_delete_account_removes_synced_data(client):
 
 def test_requires_auth(client):
     assert client.post("/api/sync", json={}).status_code == 401
+
+
+def test_sleep_logs_sync_with_server_computed_duration(client, db_session):
+    from app.modules.tracking.models import SleepLog
+
+    night = {"id": "s1", "date": "2026-11-29", "bedtime": "23:30", "wakeTime": "6:45", "quality": 4, "updatedAt": T1}
+    res = sync(client, "sleeper", changes={"sleepLogs": [night]})
+    assert res["rejected"] == []
+    with db_session() as db:
+        row = db.get(SleepLog, {"user_id": "sleeper", "id": "s1"})
+        assert row.duration_min == 435 and row.bedtime == "23:30" and row.wake_time == "06:45" and row.quality == 4
+    assert sync(client, "sleeper")["changes"]["sleepLogs"][0]["wakeTime"] == "6:45"  # client shape round-trips
+    bad = [
+        {**night, "id": "s2", "wakeTime": "23:45"},  # 15 minutes
+        {**night, "id": "s3", "quality": 9},
+        {**night, "id": "s4", "bedtime": "25:00"},
+        {**night, "id": "s5", "quality": True},
+    ]
+    res = sync(client, "sleeper", changes={"sleepLogs": bad})
+    assert sorted(r["id"] for r in res["rejected"]) == ["s2", "s3", "s4", "s5"]

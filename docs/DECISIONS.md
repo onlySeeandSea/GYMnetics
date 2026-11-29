@@ -33,6 +33,8 @@
 - **D19 Stdlib scrypt + PyJWT (HS256).** No native build dependencies (works on Windows without compilers). Production refuses to start without a strong secret and disables the dev header.
 - **D20 Migration 2 recreates food_logs/workout_sessions** rather than converting integer ids, because no production data existed.
 - **D14 No paid services.** USDA FoodData Central (free key) and Open Food Facts (free, no key) are the only external services. Both can be turned off with `GYMNETICS_EXTERNAL_FOODS_ENABLED=false`.
+- **D34 Progress photos stay on the device.** They are the most sensitive data in the app, too large for the synced store, and nobody asked for cloud photo storage (which would also cost money). They live in IndexedDB, resized and stripped of EXIF. Optional encrypted backup can come later with explicit consent.
+- **D35 Sleep reference is the AASM/SRS adult consensus (7 h or more).** The app reports patterns and suggests seeing a doctor for persistent poor sleep; it never labels a sleep disorder.
 - **D32 Token versioning instead of a session table.** One integer per user lets "change password" and "sign out other devices" revoke every older token with no extra lookups. Per-device session lists can come later if needed.
 - **D33 In-process rate limiter.** Enough for the single-process monolith; per-address limits are deliberately loose because Philippine mobile networks put many users behind one IP. Move to Redis when running several workers.
 - **D29 Reminders are planned on the device, not pushed from the server.** No push service, no account needed, and the plan uses what's already logged locally. Android schedules 48 hours ahead and re-plans on every change; the web shows reminders while the app is open.

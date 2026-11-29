@@ -6,6 +6,7 @@ Conflicts: last write wins by the client's `updatedAt`; a stale write is rejecte
 copy is sent back so the client converges.
 """
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime, timezone
@@ -26,6 +27,7 @@ from app.modules.tracking.models import (
     Supplement,
     SupplementLog,
     UserSetting,
+    SleepLog,
     WaterLog,
     WeightLog,
 )
@@ -101,6 +103,25 @@ def _workout(p: dict) -> dict:
             "bodyweight_kg": bw, "exercises": ex, "volume_kg": session_volume(ex, bw)}
 
 
+def _clock(v) -> tuple[str, int]:
+    m = re.fullmatch(r"(\d{1,2}):(\d{2})", str(v).strip())
+    if not m or int(m.group(1)) > 23 or int(m.group(2)) > 59:
+        raise ValueError("invalid time")
+    return f"{int(m.group(1)):02d}:{m.group(2)}", int(m.group(1)) * 60 + int(m.group(2))
+
+
+def _sleep(p: dict) -> dict:
+    bed, b = _clock(p["bedtime"])
+    wake, w = _clock(p["wakeTime"])
+    duration = (w - b + 1440) % 1440
+    if not 60 <= duration <= 16 * 60:
+        raise ValueError("sleep duration out of range")
+    q = p.get("quality")
+    if q is not None and (not isinstance(q, int) or isinstance(q, bool) or not 1 <= q <= 5):
+        raise ValueError("invalid quality")
+    return {"log_date": _d(p["date"]), "bedtime": bed, "wake_time": wake, "duration_min": duration, "quality": q}
+
+
 def _profile(p: dict) -> dict:
     return {"age": int(_num(p["age"], 15, 100, "age")), "sex": p["sex"] if p["sex"] in ("male", "female") else "male",
             "height_cm": _num(p["heightCm"], 120, 230, "height"), "weight_kg": _num(p["weightKg"], 30, 300, "weight"),
@@ -121,6 +142,7 @@ COLLECTIONS: dict[str, Spec] = {
     "weights": Spec(WeightLog, lambda p: {"log_date": _d(p["date"]), "kg": _num(p["kg"], 30, 300, "kg")}),
     "measurements": Spec(BodyMeasurement, lambda p: {"log_date": _d(p["date"]), "waist_cm": _opt(p.get("waist")), "chest_cm": _opt(p.get("chest")),
                                                      "arms_cm": _opt(p.get("arms")), "thighs_cm": _opt(p.get("thighs")), "body_fat_pct": _opt(p.get("bodyFatPct"))}),
+    "sleepLogs": Spec(SleepLog, _sleep),
     "waterLogs": Spec(WaterLog, lambda p: {"log_date": _d(p["date"]), "ml": int(_num(p["ml"], 1, 5000, "ml"))}),
     "supplements": Spec(Supplement, lambda p: {"name": str(p["name"])[:120], "brand": str(p.get("brand", ""))[:120],
                                                "servings_per_day": _num(p.get("servingsPerDay", 1), 0, 50, "servings"), "active": bool(p.get("active", True))}),

@@ -12,7 +12,7 @@ from app.modules.tracking import models as tm
 
 router = APIRouter(prefix="/me", tags=["account"])
 
-USER_TABLES = [FoodLog, WorkoutSession, tm.BodyProfile, tm.WeightLog, tm.BodyMeasurement, tm.WaterLog, tm.Supplement, tm.SupplementLog,
+USER_TABLES = [FoodLog, WorkoutSession, tm.BodyProfile, tm.WeightLog, tm.BodyMeasurement, tm.WaterLog, tm.SleepLog, tm.Supplement, tm.SupplementLog,
                tm.Recipe, tm.Routine, tm.CustomFood, tm.UserSetting, pm.RecommendationFeedback, pm.RecommendationHistory, pm.RoutinePattern,
                pm.UserBehaviorEvent, pm.UserPreferenceHistory, pm.UserPreference, pm.PersonalizationSettings]
 

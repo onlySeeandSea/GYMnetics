@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.7.0 — 2026-11-29 — Sleep tracking and progress photos
+
+### Added
+- Sleep page: log bedtime, wake time and optional quality (one entry per wake date; logging again updates it). Last-7-nights average, nights with 7 h or more, average bedtime and its spread, quality, a 14-night chart against the 7-hour guideline (AASM/SRS), and plain notes that never diagnose. Sleep logs sync across devices (new `sleep_logs` table, migration `995a645d452d`; the server recomputes and validates duration).
+- Progress photos on the Progress page: front/side/back, any date, side-by-side comparison of two dates, delete. Stored only on the device in IndexedDB, resized to 1280 px and re-encoded as JPEG (drops location data). Never uploaded or synced; cleared with "Sign out and clear this device" and account deletion.
+- Tests: frontend 94, backend 80, E2E sleep + photos journey.
+
 ## 0.6.0 — 2026-11-29 — Account security
 
 ### Added

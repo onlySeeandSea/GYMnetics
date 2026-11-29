@@ -15,6 +15,7 @@ All user-owned tables carry `user_id` and every query filters by it.
 | `weight_logs` ⟳ | Weigh-ins | `log_date`, `kg` |
 | `body_measurements` ⟳ | Tape measurements | `log_date`, `waist_cm`, `chest_cm`, `arms_cm`, `thighs_cm`, `body_fat_pct` |
 | `water_logs` ⟳ | Hydration | `log_date`, `ml` |
+| `sleep_logs` ⟳ | Sleep, keyed by wake date | `log_date`, `bedtime`, `wake_time`, `duration_min` (server-computed), `quality` (1–5 or null) |
 | `supplements` ⟳ / `supplement_logs` ⟳ | Registered supplements and doses | `name`, `brand`, `servings_per_day`, `active` / `log_date`, `supplement_id`, `servings` |
 | `recipes` ⟳, `routines` ⟳, `custom_foods` ⟳ | User-created recipes, programs and foods | `name` (+ details in `payload`) |
 | `user_settings` ⟳ | Singleton documents: `personalization` profile, `app` settings (theme, widgets, hydration inputs, active routine) | `payload` |

@@ -50,4 +50,5 @@ their bodies, what they eat, how they train and how they progress.
 | External food databases (USDA, Open Food Facts), barcode lookup, FNRI importer | Done (FNRI data entry pending) |
 | Installable PWA with offline support; Android project (Capacitor) | Done (APK built in Android Studio) |
 | Smart reminders (meals, water, supplements, workouts) | Done |
+| Sleep tracking; private on-device progress photos | Done |
 | AI assistant, food recognition model | Planned (needs an AI provider decision) |

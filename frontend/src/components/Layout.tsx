@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { Activity, Apple, Camera, CircleUser, Dumbbell, Droplets, LayoutDashboard, LineChart, Menu, Moon, Pill, SlidersHorizontal, Sun, User, X } from 'lucide-react'
+import { Activity, Apple, BedDouble, Camera, CircleUser, Dumbbell, Droplets, LayoutDashboard, LineChart, Menu, Moon, Pill, SlidersHorizontal, Sun, User, X } from 'lucide-react'
 import { useApp } from '@/store/useApp'
 import { cn } from '@/lib/utils'
 import { Logo } from './Logo'
@@ -16,6 +16,7 @@ export const NAV = [
   { to: '/body', label: 'Body analysis', icon: User },
   { to: '/supplements', label: 'Supplements', icon: Pill },
   { to: '/hydration', label: 'Hydration', icon: Droplets },
+  { to: '/sleep', label: 'Sleep', icon: BedDouble },
   { to: '/personalization', label: 'Personalization', icon: SlidersHorizontal },
   { to: '/account', label: 'Account & sync', icon: CircleUser },
 ]

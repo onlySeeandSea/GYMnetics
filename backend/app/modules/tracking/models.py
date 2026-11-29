@@ -1,4 +1,4 @@
-"""Body, hydration, supplement, recipe, routine and settings records (all sync with the client)."""
+"""Body, hydration, sleep, supplement, recipe, routine and settings records (all sync with the client)."""
 
 from datetime import date
 
@@ -47,6 +47,18 @@ class WaterLog(SyncMixin, Base):
 
     log_date: Mapped[date] = mapped_column(Date, index=True)
     ml: Mapped[int] = mapped_column(Integer)
+
+
+class SleepLog(SyncMixin, Base):
+    """One night, keyed by the date the user woke up."""
+
+    __tablename__ = "sleep_logs"
+
+    log_date: Mapped[date] = mapped_column(Date, index=True)
+    bedtime: Mapped[str] = mapped_column(String(5))
+    wake_time: Mapped[str] = mapped_column(String(5))
+    duration_min: Mapped[int] = mapped_column(Integer)
+    quality: Mapped[int | None] = mapped_column(Integer)
 
 
 class Supplement(SyncMixin, Base):

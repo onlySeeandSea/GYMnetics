@@ -14,6 +14,7 @@ import { PersonalizationPage } from '@/features/personalization/PersonalizationP
 import { AccountPage, SignInPage } from '@/features/account/AccountPages'
 import { useAutoSync } from '@/services/syncRunner'
 import { useReminders } from '@/services/reminders'
+import { SleepPage } from '@/features/sleep/SleepPage'
 
 function RequireProfile({ children }: { children: React.ReactNode }) {
   const profile = useApp((s) => s.profile)
@@ -38,6 +39,7 @@ export function App() {
           <Route path="supplements" element={<SupplementsPage />} />
           <Route path="hydration" element={<HydrationPage />} />
           <Route path="progress" element={<ProgressPage />} />
+          <Route path="sleep" element={<SleepPage />} />
           <Route path="personalization" element={<PersonalizationPage />} />
           <Route path="account" element={<AccountPage />} />
         </Route>

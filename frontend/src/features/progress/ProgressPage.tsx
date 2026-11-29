@@ -6,6 +6,7 @@ import { useApp } from '@/store/useApp'
 import { dailyTotals, targetsOf } from '@/store/selectors'
 import { Button, Card, CardBody, CardHeader, EmptyState, Field, Input, Notice, PageHeader, Stat, Tabs } from '@/components/ui'
 import { addDays, shortDate, todayISO } from '@/lib/utils'
+import { ProgressPhotos } from './ProgressPhotos'
 
 type Range = 7 | 30 | 90 | 365
 
@@ -141,6 +142,7 @@ export function ProgressPage() {
           </CardBody>
         </Card>
       </div>
+      <div className="mt-6"><ProgressPhotos /></div>
     </div>
   )
 }
