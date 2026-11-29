@@ -43,15 +43,36 @@ boundaries. Microservices are deliberately avoided until a concrete need appears
 
 No important calculation lives in a React component.
 
-## Data flow in the MVP
+## Data flow: offline-first with two-way sync
 
-The screens read and write a client-side store persisted to `localStorage`. This keeps the MVP fully functional
-offline and on the future Android build. The store's shapes mirror the backend schemas, so Milestone 2 replaces the
-store's persistence with API calls (plus a local cache for offline logging) without rewriting screens.
+```
+screens ─► Zustand store (localStorage) ─► stamps updatedAt / writes tombstones
+                     ▲                                   │
+       mergeResponse │                                   │ collectChanges
+                     │        POST /api/sync             ▼
+                 syncRunner ◄────────────────────► FastAPI sync service ─► per-entity tables
+            (2.5 s after edits, every 60 s, on reconnect, "Sync now")
+```
 
-The backend already implements the same calculations, food catalogue (seeded from the same dataset via
-`scripts/export-foods.mjs`), per-user food logs, workouts and the personalization engine, with tests. Both engines
-are tested against the same reference values so they can't drift silently.
+- Screens never wait on the network. They read and write the local store, so the app works offline and inside Capacitor.
+- When signed in, `services/syncRunner.ts` pushes records changed since the last push plus deletions, and pulls
+  everything the server stored since its last `server_time` cursor.
+- Conflicts: last write wins by the record's `updatedAt`. A stale write is refused and the server copy is returned.
+- Pull uses the server's clock (`synced_at`), so a device with a wrong clock can't miss other devices' changes.
+- Records created through the regular API (e.g. `POST /api/food-logs`) store a client-shaped payload, so they appear on devices too.
+- Synced food logs and workouts feed the server's behaviour events and the synced preference profile is mirrored into
+  `user_preferences`, so server-side personalization works on the same data.
+- Demo records never leave the device.
+
+The backend implements the same calculations, food catalogue (seeded from the same dataset via
+`scripts/export-foods.mjs`) and the personalization engine, tested against the same reference values as the frontend.
+
+## Authentication
+
+- `POST /api/auth/register` and `/api/auth/login` return an HS256 access token (14 days). Passwords are hashed with
+  salted scrypt (Python stdlib). The token is kept in the app's local storage and sent as `Authorization: Bearer`.
+- The `X-User-Id` header remains for local scripts and tests only and is disabled when `GYMNETICS_ENVIRONMENT=production`,
+  which also refuses to start without a strong `GYMNETICS_JWT_SECRET`.
 
 ## AI/ML integration
 

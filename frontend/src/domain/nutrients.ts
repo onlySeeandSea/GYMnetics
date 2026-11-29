@@ -116,6 +116,7 @@ export interface Food {
   tags: string[]
   costTier: 'low' | 'medium' | 'high'
   custom?: boolean
+  updatedAt?: string
 }
 
 /** Scale per-100 g values to an amount in grams, preserving unknowns as null. */

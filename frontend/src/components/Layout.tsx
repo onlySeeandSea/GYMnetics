@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { Activity, Apple, Camera, Dumbbell, Droplets, LayoutDashboard, LineChart, Menu, Moon, Pill, SlidersHorizontal, Sun, User, X } from 'lucide-react'
+import { Activity, Apple, Camera, CircleUser, Dumbbell, Droplets, LayoutDashboard, LineChart, Menu, Moon, Pill, SlidersHorizontal, Sun, User, X } from 'lucide-react'
 import { useApp } from '@/store/useApp'
 import { cn } from '@/lib/utils'
 import { Logo } from './Logo'
+import { SyncStatus } from '@/features/account/AccountPanel'
 
 export const NAV = [
   { to: '/', label: 'Dashboard', icon: LayoutDashboard, primary: true },
@@ -15,6 +16,7 @@ export const NAV = [
   { to: '/supplements', label: 'Supplements', icon: Pill },
   { to: '/hydration', label: 'Hydration', icon: Droplets },
   { to: '/personalization', label: 'Personalization', icon: SlidersHorizontal },
+  { to: '/account', label: 'Account & sync', icon: CircleUser },
 ]
 
 function ThemeToggle() {
@@ -59,6 +61,7 @@ export function Layout() {
         <div className="border-t border-border px-5 py-4">
           <p className="font-display text-sm font-bold uppercase tracking-[0.2em] text-accent">Discipline is the key.</p>
           <p className="mt-1 text-[11px] leading-snug text-muted">Genetics set the starting point. Discipline builds the results.</p>
+          <div className="mt-3"><SyncStatus compact /></div>
           <div className="mt-3 flex items-center justify-between">
             <span className="text-[11px] text-muted">Theme</span>
             <ThemeToggle />

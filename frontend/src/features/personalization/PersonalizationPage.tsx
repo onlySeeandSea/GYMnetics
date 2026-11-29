@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { api } from '@/services/api'
 import { Download, RotateCcw, Sparkles, Trash2, X } from 'lucide-react'
 import { learnedFoods, preferenceSuggestions, type PersonalizationProfile } from '@/domain/personalization'
 import { ALLERGEN_OPTIONS, RESTRICTION_OPTIONS } from '@/data/foods'
@@ -31,6 +32,7 @@ export function PersonalizationPage() {
   const suggestions = preferenceSuggestions(s.events, p)
   const [confirmReset, setConfirmReset] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
+  const [deleteError, setDeleteError] = useState<string | null>(null)
 
   const exportData = () => {
     const { profile, foodLogs, customFoods, recipes, workouts, supplements, supplementLogs, waterLogs, weights, measurements, personalization, events } = s
@@ -133,16 +135,23 @@ export function PersonalizationPage() {
       </div>
 
       <Card className="mt-6">
-        <CardHeader title="Your data" subtitle="Stored only in this browser in this prototype." />
+        <CardHeader title="Your data" subtitle={s.auth ? `Stored on this device and in your account (${s.auth.email}).` : 'Stored only in this browser. Create an account under Account & sync to back it up.'} />
         <CardBody className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={exportData}><Download />Export my data (JSON)</Button>
           {confirmReset ? (
             <span className="flex items-center gap-1"><Button variant="danger" onClick={() => { s.resetLearned(); setConfirmReset(false) }}>Confirm reset learned data</Button><Button size="icon" variant="ghost" aria-label="Cancel" onClick={() => setConfirmReset(false)}><X /></Button></span>
           ) : <Button variant="outline" onClick={() => setConfirmReset(true)}><RotateCcw />Reset learned preferences</Button>}
           {confirmDelete ? (
-            <span className="flex items-center gap-1"><Button variant="danger" onClick={() => { s.resetAll(); localStorage.removeItem('gymnetics:v1') }}>Permanently delete everything</Button><Button size="icon" variant="ghost" aria-label="Cancel" onClick={() => setConfirmDelete(false)}><X /></Button></span>
+            <span className="flex items-center gap-1"><Button variant="danger" onClick={async () => {
+              setDeleteError(null)
+              if (s.auth) {
+                try { await api.deleteAccount(s.auth.token) } catch (e) { setDeleteError(e instanceof Error ? e.message : 'Could not delete your account.'); return }
+              }
+              s.resetAll(); s.setAuth(null); localStorage.removeItem('gymnetics:v1')
+            }}>{s.auth ? 'Permanently delete my account and data' : 'Permanently delete everything'}</Button><Button size="icon" variant="ghost" aria-label="Cancel" onClick={() => setConfirmDelete(false)}><X /></Button></span>
           ) : <Button variant="danger" onClick={() => setConfirmDelete(true)}><Trash2 />Delete all my data</Button>}
         </CardBody>
+        {deleteError && <CardBody className="pt-0"><Notice tone="danger">{deleteError}</Notice></CardBody>}
         <CardBody className="pt-0"><Notice tone="info">Resetting learned data clears recorded interactions, confirmed suggestions and feedback. Your explicit preferences (allergies, favorites, schedule) stay until you edit them.</Notice></CardBody>
       </Card>
     </div>

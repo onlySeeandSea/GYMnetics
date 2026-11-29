@@ -5,23 +5,38 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.database import get_db
+from app.core.security import decode_access_token
 from app.modules.users.models import User
 
 _ID = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
 
 
-def current_user(x_user_id: str | None = Header(default=None), db: Session = Depends(get_db)) -> User:
-    """PROTOTYPE identity: trusts an X-User-Id header. Replace with real auth (JWT/session) in Milestone 2.
+def current_user(
+    authorization: str | None = Header(default=None),
+    x_user_id: str | None = Header(default=None),
+    db: Session = Depends(get_db),
+) -> User:
+    """Resolve the caller.
 
-    Every user-scoped query filters by this id, so data from one user is never returned to another.
+    1. `Authorization: Bearer <token>` from /api/auth/login or /api/auth/register (normal path).
+    2. `X-User-Id` header — development and tests only; disabled when GYMNETICS_ENVIRONMENT=production.
+
+    Every user-scoped query filters by the returned user's id.
     """
-    if not get_settings().allow_dev_user_header:
-        raise HTTPException(status_code=401, detail="Authentication is not configured.")
-    if not x_user_id or not _ID.match(x_user_id):
-        raise HTTPException(status_code=401, detail="Missing or invalid X-User-Id header.")
-    user = db.get(User, x_user_id)
-    if user is None:
-        user = User(id=x_user_id)
-        db.add(user)
-        db.commit()
-    return user
+    if authorization:
+        scheme, _, token = authorization.partition(" ")
+        user_id = decode_access_token(token) if scheme.lower() == "bearer" else None
+        user = db.get(User, user_id) if user_id else None
+        if user is None:
+            raise HTTPException(status_code=401, detail="Invalid or expired token.", headers={"WWW-Authenticate": "Bearer"})
+        return user
+    if x_user_id and get_settings().dev_header_enabled:
+        if not _ID.match(x_user_id):
+            raise HTTPException(status_code=401, detail="Invalid X-User-Id header.")
+        user = db.get(User, x_user_id)
+        if user is None:
+            user = User(id=x_user_id)
+            db.add(user)
+            db.commit()
+        return user
+    raise HTTPException(status_code=401, detail="Not authenticated.", headers={"WWW-Authenticate": "Bearer"})

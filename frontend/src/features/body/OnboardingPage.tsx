@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react'
 import { calculateTargets, validateProfile } from '@/domain/body'
 import { useApp } from '@/store/useApp'
@@ -46,7 +46,8 @@ export function OnboardingPage() {
         <h1 className="font-display text-4xl font-bold uppercase leading-none tracking-wide sm:text-5xl">
           Genetics set the starting point.<br /><span className="text-accent">Discipline builds the results.</span>
         </h1>
-        <p className="mt-3 text-sm text-muted">Tell us about your body and goal. GYMnetics calculates your BMR, TDEE and macro targets from these values. Your data stays on this device in this prototype.</p>
+        <p className="mt-3 text-sm text-muted">Tell us about your body and goal. GYMnetics calculates your BMR, TDEE and macro targets from these values. Your data stays on this device unless you create an account.</p>
+        <p className="mt-2 text-sm">Already have an account? <Link to="/signin" className="font-medium text-accent">Sign in</Link></p>
 
         <ol className="mt-8 grid grid-cols-4 gap-2" aria-label="Onboarding steps">
           {STEPS.map((s, i) => (

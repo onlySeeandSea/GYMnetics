@@ -12,3 +12,15 @@ from app.modules.personalization.models import (  # noqa: F401
 )
 from app.modules.users.models import User  # noqa: F401
 from app.modules.workouts.models import WorkoutSession  # noqa: F401
+from app.modules.tracking.models import (  # noqa: F401
+    BodyMeasurement,
+    BodyProfile,
+    CustomFood,
+    Recipe,
+    Routine,
+    Supplement,
+    SupplementLog,
+    UserSetting,
+    WaterLog,
+    WeightLog,
+)

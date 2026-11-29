@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.0 — 2026-11-29 — Milestone 2: accounts and offline-first sync
+
+### Added
+- Accounts: register, sign in, sign out (keep or clear device data), session expiry handling. Salted scrypt password hashes, HS256 access tokens.
+- Two-way sync between the app and the backend for every record type (food logs, workouts, weights, measurements, water, supplements and doses, recipes, routines, custom foods, body profile, personalization profile, app settings), with tombstones for deletions and last-write-wins conflicts. Automatic sync after edits, every minute and on reconnect; sync status in the sidebar.
+- Backend tables and Alembic migration for all of the above; synced personalization profile mirrored into server preferences; synced logs feed server behaviour events.
+- "Delete my account" now deletes the server account too.
+- Production safety: `GYMNETICS_ENVIRONMENT=production` disables the dev identity header and requires a strong JWT secret. CORS allows Capacitor origins.
+- Tests: frontend 57 (Vitest), backend 49 (Pytest), Playwright E2E including a two-device sync journey.
+
+### Changed
+- Food log and workout ids are now client-generated strings (migration recreates those two tables).
+
 ## 0.1.0 — 2026-11-29 — First MVP (Milestones 0–1)
 
 ### Added

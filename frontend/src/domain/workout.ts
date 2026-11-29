@@ -34,6 +34,7 @@ export interface WorkoutSession {
   exercises: ExerciseEntry[]
   notes?: string
   demo?: boolean
+  updatedAt?: string
 }
 
 export const MODE_DEFAULTS: Record<TrainingMode, { repRange: [number, number]; restSec: number; label: string; rir: string }> = {

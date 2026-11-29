@@ -1,4 +1,5 @@
-from datetime import date
+import uuid
+from datetime import date, datetime, timezone
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -63,7 +64,7 @@ class FoodLogIn(BaseModel):
 
 
 class FoodLogOut(BaseModel):
-    id: int
+    id: str
     log_date: date
     meal: str
     food_id: str
@@ -78,8 +79,13 @@ def create_log(body: FoodLogIn, user: User = Depends(current_user), db: Session 
     f = db.get(FoodItem, body.food_id)
     if not f or (f.owner_user_id not in (None, user.id)):
         raise HTTPException(404, "Food not found")
-    log = FoodLog(user_id=user.id, log_date=body.log_date, meal=body.meal, food_id=f.id, food_name=f.name, grams=body.grams,
-                  nutrients=scale_nutrients(f.nutrients_per_100g, body.grams), source_label=f.source_label)
+    now = datetime.now(timezone.utc)
+    nutrients = scale_nutrients(f.nutrients_per_100g, body.grams)
+    log = FoodLog(user_id=user.id, id=uuid.uuid4().hex, log_date=body.log_date, meal=body.meal, food_id=f.id, food_name=f.name, grams=body.grams,
+                  nutrients=nutrients, source_label=f.source_label, client_updated_at=now, synced_at=now)
+    # Client-shaped copy so the entry syncs to the user's devices.
+    log.payload = {"id": log.id, "date": body.log_date.isoformat(), "at": now.isoformat(), "meal": body.meal, "foodId": f.id, "foodName": f.name,
+                   "servingLabel": f"{body.grams:g} g", "grams": body.grams, "nutrients": nutrients, "sourceLabel": f.source_label, "updatedAt": now.isoformat()}
     db.add(log)
     record_event(db, user.id, "food_logged", {"food_id": f.id, "meal": body.meal})
     db.commit()
@@ -89,20 +95,21 @@ def create_log(body: FoodLogIn, user: User = Depends(current_user), db: Session 
 
 @router.get("/food-logs", response_model=list[FoodLogOut])
 def list_logs(log_date: date, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    rows = db.scalars(select(FoodLog).where(FoodLog.user_id == user.id, FoodLog.log_date == log_date).order_by(FoodLog.id))
+    rows = db.scalars(select(FoodLog).where(FoodLog.user_id == user.id, FoodLog.log_date == log_date, FoodLog.deleted.is_(False)).order_by(FoodLog.synced_at))
     return [FoodLogOut.model_validate(r, from_attributes=True) for r in rows]
 
 
 @router.delete("/food-logs/{log_id}", status_code=204)
-def delete_log(log_id: int, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    log = db.get(FoodLog, log_id)
-    if not log or log.user_id != user.id:
+def delete_log(log_id: str, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    log = db.get(FoodLog, {"user_id": user.id, "id": log_id})
+    if not log or log.deleted:
         raise HTTPException(404, "Log not found")
-    db.delete(log)
+    now = datetime.now(timezone.utc)
+    log.deleted, log.client_updated_at, log.synced_at = True, now, now  # tombstone so other devices remove it too
     db.commit()
 
 
 @router.get("/nutrition/daily", summary="Daily totals with unknown-value counts")
 def daily(log_date: date, user: User = Depends(current_user), db: Session = Depends(get_db)):
-    rows = db.scalars(select(FoodLog).where(FoodLog.user_id == user.id, FoodLog.log_date == log_date))
+    rows = db.scalars(select(FoodLog).where(FoodLog.user_id == user.id, FoodLog.log_date == log_date, FoodLog.deleted.is_(False)))
     return {"date": log_date.isoformat(), "totals": aggregate(r.nutrients for r in rows)}

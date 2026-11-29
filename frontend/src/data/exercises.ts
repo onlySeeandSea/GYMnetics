@@ -64,6 +64,7 @@ export interface RoutineTemplate {
   split: 'ppl' | 'upper_lower' | 'full_body' | 'bro' | 'calisthenics' | 'custom'
   days: { name: string; exercises: string[] }[]
   custom?: boolean
+  updatedAt?: string
 }
 
 export const ROUTINE_TEMPLATES: RoutineTemplate[] = [

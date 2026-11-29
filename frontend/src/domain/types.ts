@@ -23,6 +23,7 @@ export interface BodyProfile {
   experience: Experience
   goal: FitnessGoal
   bodyFatPct?: number | null
+  updatedAt?: string
 }
 
 /** Where a record's values came from. Never blur these together in the UI. */

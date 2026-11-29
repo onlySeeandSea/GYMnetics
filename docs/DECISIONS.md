@@ -26,4 +26,10 @@
 - **D11 Tailwind CSS 4** with CSS-variable design tokens for dark (primary) and light themes.
 - **D12 SQLite locally, PostgreSQL in production** via `GYMNETICS_DATABASE_URL`; JSON columns are portable across both. Alembic uses batch mode on SQLite.
 - **D13 Dev identity header** (`X-User-Id`) to build and test per-user isolation before auth. Never to be enabled in production (`GYMNETICS_ALLOW_DEV_USER_HEADER=false`).
+- **D15 Offline-first sync instead of screens calling the API directly.** The local store stays the screens' source of truth; a sync engine reconciles it with the server. This keeps the app instant, works offline (a Capacitor/Android requirement) and needed no screen rewrites.
+- **D16 Synced tables = typed columns + client payload.** Typed columns for what the server queries or calculates with; the full client record in `payload` so new client fields don't need a migration to round-trip.
+- **D17 Composite primary keys (user_id, id)** on synced tables; ids are client-generated UUIDs.
+- **D18 Last-write-wins by client `updatedAt`, pull by server `synced_at`.** Simple and predictable for single-user data; stale writes get the server copy back. Field-level merging can come later if needed.
+- **D19 Stdlib scrypt + PyJWT (HS256).** No native build dependencies (works on Windows without compilers). Production refuses to start without a strong secret and disables the dev header.
+- **D20 Migration 2 recreates food_logs/workout_sessions** rather than converting integer ids, because no production data existed.
 - **D14 No paid services.** USDA FDC (free API key) and Open Food Facts adapters are interfaces only; nothing calls external APIs yet.

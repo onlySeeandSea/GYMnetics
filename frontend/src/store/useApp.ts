@@ -10,9 +10,11 @@ import type { HydrationInputs } from '@/domain/hydration'
 import { uid, todayISO } from '@/lib/utils'
 
 /**
- * Client-side store (MVP persistence layer).
- * Data lives in localStorage on this device. The shapes mirror the backend schemas so the
- * repository can be swapped for the FastAPI client in Milestone 2 without changing screens.
+ * Client store — the offline-first local copy of the user's data.
+ *
+ * Every write stamps `updatedAt`; every delete leaves a tombstone. When the user is signed in, the
+ * sync engine (services/syncEngine.ts) pushes those changes to the FastAPI backend and merges the
+ * server's changes back, so the app keeps working offline and on the future Android build.
  */
 
 export type Meal = 'breakfast' | 'lunch' | 'dinner' | 'snack'
@@ -31,6 +33,7 @@ export interface FoodLog {
   sourceLabel: string
   viaScanner?: boolean
   demo?: boolean
+  updatedAt?: string
 }
 
 export interface Recipe {
@@ -38,6 +41,7 @@ export interface Recipe {
   name: string
   servings: number
   ingredients: { foodId: string; grams: number }[]
+  updatedAt?: string
 }
 
 export interface Supplement {
@@ -50,6 +54,7 @@ export interface Supplement {
   servingsPerDay: number
   time: string
   active: boolean
+  updatedAt?: string
 }
 
 export interface SupplementLog {
@@ -60,10 +65,11 @@ export interface SupplementLog {
   servings: number
   nutrients: NutrientValues
   demo?: boolean
+  updatedAt?: string
 }
 
-export interface WaterLog { id: string; date: string; at: string; ml: number; demo?: boolean }
-export interface WeightLog { id: string; date: string; kg: number; demo?: boolean }
+export interface WaterLog { id: string; date: string; at: string; ml: number; demo?: boolean; updatedAt?: string }
+export interface WeightLog { id: string; date: string; kg: number; demo?: boolean; updatedAt?: string }
 export interface MeasurementLog {
   id: string
   date: string
@@ -73,10 +79,36 @@ export interface MeasurementLog {
   thighs?: number | null
   bodyFatPct?: number | null
   demo?: boolean
+  updatedAt?: string
 }
 
 export type WidgetId = 'calories' | 'macros' | 'workout' | 'hydration' | 'weight' | 'recommendations' | 'habits'
 export const ALL_WIDGETS: WidgetId[] = ['calories', 'macros', 'workout', 'recommendations', 'hydration', 'weight', 'habits']
+
+/** Array collections that sync record-by-record. Keys match the server's collection names. */
+export const LIST_COLLECTIONS = ['foodLogs', 'workouts', 'weights', 'measurements', 'waterLogs', 'supplements', 'supplementLogs', 'recipes', 'customRoutines', 'customFoods'] as const
+export type ListCollection = (typeof LIST_COLLECTIONS)[number]
+
+export interface Tombstone { collection: ListCollection; id: string; deletedAt: string }
+
+export interface AuthState { token: string; userId: string; email: string | null; displayName: string }
+export interface SyncState {
+  /** server_time from the last successful sync (pull cursor). */
+  serverCursor: string | null
+  /** Client time when the last successful push was collected (push cursor). */
+  pushedUpTo: string | null
+  lastSuccessAt: string | null
+  status: 'idle' | 'syncing' | 'error' | 'offline'
+  error: string | null
+}
+
+export interface AppSettings {
+  theme: 'dark' | 'light'
+  widgets: { order: WidgetId[]; hidden: WidgetId[] }
+  hydration: Omit<HydrationInputs, 'weightKg'>
+  activeRoutineId: string
+  updatedAt: string
+}
 
 export interface AppState {
   profile: BodyProfile | null
@@ -96,6 +128,10 @@ export interface AppState {
   events: BehaviorEvent[]
   theme: 'dark' | 'light'
   widgets: { order: WidgetId[]; hidden: WidgetId[] }
+  settingsUpdatedAt: string
+  tombstones: Tombstone[]
+  auth: AuthState | null
+  sync: SyncState
 
   setProfile: (p: BodyProfile) => void
   logFood: (l: Omit<FoodLog, 'id' | 'at' | 'date'> & { date?: string }) => void
@@ -124,7 +160,14 @@ export interface AppState {
   loadDemo: (data: Partial<AppState>) => void
   clearDemo: () => void
   resetAll: () => void
+  setAuth: (a: AuthState | null) => void
+  setSync: (patch: Partial<SyncState>) => void
+  /** Merge a partial state produced by the sync engine (no re-stamping). */
+  applySynced: (patch: Partial<AppState>) => void
 }
+
+const EPOCH = new Date(0).toISOString()
+const initialSync: SyncState = { serverCursor: null, pushedUpTo: null, lastSuccessAt: null, status: 'idle', error: null }
 
 const initial = {
   profile: null,
@@ -144,67 +187,74 @@ const initial = {
   events: [],
   theme: 'dark' as const,
   widgets: { order: ALL_WIDGETS, hidden: [] },
+  settingsUpdatedAt: EPOCH,
+  tombstones: [],
+  auth: null,
+  sync: initialSync,
 }
 
 const now = () => new Date().toISOString()
+const stamp = <T extends object>(r: T): T & { updatedAt: string } => ({ ...r, updatedAt: now() })
+const tomb = (collection: ListCollection, id: string): Tombstone => ({ collection, id, deletedAt: now() })
 
 export const useApp = create<AppState>()(
   persist(
     (set, get) => ({
       ...initial,
 
-      setProfile: (p) => set({ profile: p }),
+      setProfile: (p) => set({ profile: stamp(p) }),
 
       logFood: ({ date, ...l }) => {
         const at = now()
-        const entry: FoodLog = { ...l, id: uid(), at, date: date ?? todayISO() }
+        const entry: FoodLog = { ...l, id: uid(), at, date: date ?? todayISO(), updatedAt: at }
         set((s) => ({
           foodLogs: [entry, ...s.foodLogs],
           // Behaviour events are only collected while personalization is enabled.
-          events: s.personalization.enabled
-            ? [...s.events, { type: 'food_logged', foodId: l.foodId, meal: l.meal, at }]
-            : s.events,
+          events: s.personalization.enabled ? [...s.events, { type: 'food_logged', foodId: l.foodId, meal: l.meal, at }] : s.events,
         }))
       },
-      removeFoodLog: (id) => set((s) => ({ foodLogs: s.foodLogs.filter((f) => f.id !== id) })),
-      addCustomFood: (f) => set((s) => ({ customFoods: [...s.customFoods, f] })),
-      saveRecipe: (r) => set((s) => ({ recipes: [...s.recipes.filter((x) => x.id !== r.id), r] })),
-      deleteRecipe: (id) => set((s) => ({ recipes: s.recipes.filter((r) => r.id !== id) })),
+      removeFoodLog: (id) => set((s) => ({ foodLogs: s.foodLogs.filter((f) => f.id !== id), tombstones: [...s.tombstones, tomb('foodLogs', id)] })),
+      addCustomFood: (f) => set((s) => ({ customFoods: [...s.customFoods, stamp(f)] })),
+      saveRecipe: (r) => set((s) => ({ recipes: [...s.recipes.filter((x) => x.id !== r.id), stamp(r)] })),
+      deleteRecipe: (id) => set((s) => ({ recipes: s.recipes.filter((r) => r.id !== id), tombstones: [...s.tombstones, tomb('recipes', id)] })),
 
       saveWorkout: (w) =>
         set((s) => ({
-          workouts: [w, ...s.workouts.filter((x) => x.id !== w.id)],
+          workouts: [stamp(w), ...s.workouts.filter((x) => x.id !== w.id)],
           events: s.personalization.enabled ? [...s.events, { type: 'workout_completed', mode: w.mode, at: w.date }] : s.events,
         })),
-      deleteWorkout: (id) => set((s) => ({ workouts: s.workouts.filter((w) => w.id !== id) })),
-      saveRoutine: (r) => set((s) => ({ customRoutines: [...s.customRoutines.filter((x) => x.id !== r.id), r] })),
-      setActiveRoutine: (id) => set({ activeRoutineId: id }),
+      deleteWorkout: (id) => set((s) => ({ workouts: s.workouts.filter((w) => w.id !== id), tombstones: [...s.tombstones, tomb('workouts', id)] })),
+      saveRoutine: (r) => set((s) => ({ customRoutines: [...s.customRoutines.filter((x) => x.id !== r.id), stamp(r)] })),
+      setActiveRoutine: (id) => set({ activeRoutineId: id, settingsUpdatedAt: now() }),
 
-      addSupplement: (sup) => set((s) => ({ supplements: [...s.supplements, { ...sup, id: uid() }] })),
-      updateSupplement: (id, patch) => set((s) => ({ supplements: s.supplements.map((x) => (x.id === id ? { ...x, ...patch } : x)) })),
+      addSupplement: (sup) => set((s) => ({ supplements: [...s.supplements, stamp({ ...sup, id: uid() })] })),
+      updateSupplement: (id, patch) => set((s) => ({ supplements: s.supplements.map((x) => (x.id === id ? stamp({ ...x, ...patch }) : x)) })),
       logSupplement: (supplementId, servings = 1) => {
         const sup = get().supplements.find((s) => s.id === supplementId)
         if (!sup) return
         const nutrients: NutrientValues = {}
         for (const [k, v] of Object.entries(sup.perServing)) nutrients[k as keyof NutrientValues] = v == null ? null : v * servings
-        set((s) => ({ supplementLogs: [{ id: uid(), supplementId, date: todayISO(), at: now(), servings, nutrients }, ...s.supplementLogs] }))
+        set((s) => ({ supplementLogs: [stamp({ id: uid(), supplementId, date: todayISO(), at: now(), servings, nutrients }), ...s.supplementLogs] }))
       },
-      removeSupplementLog: (id) => set((s) => ({ supplementLogs: s.supplementLogs.filter((l) => l.id !== id) })),
+      removeSupplementLog: (id) => set((s) => ({ supplementLogs: s.supplementLogs.filter((l) => l.id !== id), tombstones: [...s.tombstones, tomb('supplementLogs', id)] })),
 
       logWater: (ml) =>
         set((s) => ({
-          waterLogs: [{ id: uid(), date: todayISO(), at: now(), ml }, ...s.waterLogs],
+          waterLogs: [stamp({ id: uid(), date: todayISO(), at: now(), ml }), ...s.waterLogs],
           events: s.personalization.enabled ? [...s.events, { type: 'water_logged', ml, at: now() }] : s.events,
         })),
-      removeWaterLog: (id) => set((s) => ({ waterLogs: s.waterLogs.filter((w) => w.id !== id) })),
-      setHydration: (h) => set((s) => ({ hydration: { ...s.hydration, ...h } })),
+      removeWaterLog: (id) => set((s) => ({ waterLogs: s.waterLogs.filter((w) => w.id !== id), tombstones: [...s.tombstones, tomb('waterLogs', id)] })),
+      setHydration: (h) => set((s) => ({ hydration: { ...s.hydration, ...h }, settingsUpdatedAt: now() })),
 
       logWeight: (kg, date) =>
         set((s) => {
           const d = date ?? todayISO()
-          return { weights: [...s.weights.filter((w) => w.date !== d), { id: uid(), date: d, kg }].sort((a, b) => a.date.localeCompare(b.date)) }
+          const existing = s.weights.find((w) => w.date === d && !w.demo)
+          // One weigh-in per day: update today's record in place (same id) so devices converge.
+          const rec = stamp({ id: existing?.id ?? uid(), date: d, kg })
+          return { weights: [...s.weights.filter((w) => w !== existing), rec].sort((a, b) => a.date.localeCompare(b.date)) }
         }),
-      logMeasurement: (m) => set((s) => ({ measurements: [...s.measurements, { ...m, id: uid() }].sort((a, b) => a.date.localeCompare(b.date)) })),
+      logMeasurement: (m) => set((s) => ({ measurements: [...s.measurements, stamp({ ...m, id: uid() })].sort((a, b) => a.date.localeCompare(b.date)) })),
 
       setPersonalization: (patch) => set((s) => ({ personalization: { ...s.personalization, ...patch, updatedAt: now() } })),
       resetLearned: () =>
@@ -225,8 +275,8 @@ export const useApp = create<AppState>()(
           }
         }),
 
-      setTheme: (t) => set({ theme: t }),
-      setWidgets: (w) => set({ widgets: w }),
+      setTheme: (t) => set({ theme: t, settingsUpdatedAt: now() }),
+      setWidgets: (w) => set({ widgets: w, settingsUpdatedAt: now() }),
 
       loadDemo: (data) =>
         set((s) => ({
@@ -236,6 +286,7 @@ export const useApp = create<AppState>()(
           weights: [...(data.weights ?? []), ...s.weights.filter((x) => !x.demo)].sort((a, b) => a.date.localeCompare(b.date)),
           measurements: [...(data.measurements ?? []), ...s.measurements.filter((x) => !x.demo)].sort((a, b) => a.date.localeCompare(b.date)),
         })),
+      // Demo records never sync, so removing them needs no tombstones.
       clearDemo: () =>
         set((s) => ({
           foodLogs: s.foodLogs.filter((x) => !x.demo),
@@ -245,8 +296,22 @@ export const useApp = create<AppState>()(
           measurements: s.measurements.filter((x) => !x.demo),
           supplementLogs: s.supplementLogs.filter((x) => !x.demo),
         })),
-      resetAll: () => set({ ...initial, personalization: defaultProfile(), theme: get().theme }),
+      resetAll: () => set({ ...initial, personalization: defaultProfile(), theme: get().theme, sync: initialSync }),
+
+      setAuth: (a) => set(a ? { auth: a } : { auth: null, sync: initialSync }),
+      setSync: (patch) => set((s) => ({ sync: { ...s.sync, ...patch } })),
+      applySynced: (patch) => set(patch),
     }),
-    { name: 'gymnetics:v1', version: 1 },
+    {
+      name: 'gymnetics:v1',
+      version: 2,
+      // v1 → v2: add sync bookkeeping; existing records count as changed so the first sync uploads them.
+      migrate: (persisted, version) => {
+        const s = (persisted ?? {}) as Record<string, unknown>
+        if (version < 2) return { ...s, settingsUpdatedAt: now(), tombstones: [], auth: null, sync: initialSync }
+        return s
+      },
+      partialize: (s) => ({ ...s, sync: { ...s.sync, status: 'idle' as const } }),
+    },
   ),
 )

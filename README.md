@@ -8,7 +8,7 @@
 GYMnetics combines body analysis (BMR/TDEE/macros), macro and micronutrient tracking, a food scanner workflow,
 gym and calisthenics training, supplements, hydration, progress analytics and an adaptive personalization engine.
 
-This repository is the **Milestone 0–1 MVP**: a working, responsive web app plus a FastAPI backend foundation.
+Status: **Milestones 0–2** — a working, responsive, offline-first web app with accounts and two-way sync to a FastAPI backend.
 See [docs/KNOWN_LIMITATIONS.md](docs/KNOWN_LIMITATIONS.md) for what is prototype-only.
 
 ## Repository layout
@@ -25,7 +25,7 @@ docker-compose.yml   Local PostgreSQL
 
 Requirements: Node 20+ (22 recommended), Python 3.11+.
 
-### Frontend (works on its own — data is stored in the browser)
+### Frontend (works on its own — data is stored in the browser until you create an account)
 
 ```bash
 cd frontend
@@ -33,7 +33,7 @@ npm install
 npm run dev          # http://localhost:5173
 ```
 
-### Backend (optional for the MVP screens; required for API work)
+### Backend (needed for accounts and sync)
 
 ```bash
 cd backend
@@ -45,7 +45,9 @@ alembic upgrade head                 # create tables
 uvicorn app.main:app --reload        # http://localhost:8000/docs
 ```
 
-The Vite dev server proxies `/api` to `http://localhost:8000`.
+The Vite dev server proxies `/api` to `http://localhost:8000`. Open the app, then **Account & sync** to create an account; everything on the device uploads and stays in sync.
+
+For a deployed backend (or the future Android build) set `VITE_API_URL=https://your-host/api` when building the frontend, and set `GYMNETICS_ENVIRONMENT=production` plus a random `GYMNETICS_JWT_SECRET` on the server.
 
 To use PostgreSQL: `docker compose up -d db`, set `GYMNETICS_DATABASE_URL=postgresql+psycopg://gymnetics:change-me@localhost:5432/gymnetics` in `backend/.env`, then `alembic upgrade head`.
 
@@ -54,7 +56,7 @@ To use PostgreSQL: `docker compose up -d db`, set `GYMNETICS_DATABASE_URL=postgr
 ```bash
 cd frontend && npm test                 # Vitest: calculations, personalization, onboarding UI
 cd backend  && pytest                   # Pytest: calculations, API, per-user isolation, personalization rules
-cd frontend && npx playwright test      # E2E (needs dev server + `npx playwright install chromium`)
+cd frontend && npx playwright test      # E2E incl. two-device sync (needs backend + dev server + `npx playwright install chromium`)
 ```
 
 ### Production build

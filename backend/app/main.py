@@ -12,10 +12,13 @@ from app.modules.nutrition.router import router as nutrition_router
 from app.modules.nutrition.seed import seed_foods
 from app.modules.personalization.router import router as personalization_router
 from app.modules.scanner.router import router as scanner_router
+from app.modules.sync.router import router as sync_router
+from app.modules.users.auth_router import router as auth_router
 from app.modules.users.router import router as users_router
 from app.modules.workouts.router import router as workouts_router
 
 settings = get_settings()
+settings.validate_for_production()
 
 
 @asynccontextmanager
@@ -31,7 +34,9 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title=settings.app_name, version=settings.version, lifespan=lifespan,
               description="GYMnetics modular-monolith API. Genetics set the starting point. Discipline builds the results.")
-app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_methods=["*"], allow_headers=["*"])
+# Capacitor's Android WebView serves the app from https://localhost (and capacitor://localhost on iOS).
+app.add_middleware(CORSMiddleware, allow_origins=[*settings.cors_origins, "https://localhost", "capacitor://localhost"],
+                   allow_methods=["*"], allow_headers=["*"])
 
 api = APIRouter(prefix="/api")
 
@@ -47,6 +52,6 @@ def health():
     return {"status": "ok", "database": db_status, "version": settings.version}
 
 
-for r in (body_router, nutrition_router, workouts_router, personalization_router, scanner_router, users_router):
+for r in (auth_router, sync_router, body_router, nutrition_router, workouts_router, personalization_router, scanner_router, users_router):
     api.include_router(r)
 app.include_router(api)

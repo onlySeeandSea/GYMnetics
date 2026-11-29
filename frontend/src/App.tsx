@@ -11,6 +11,8 @@ import { SupplementsPage } from '@/features/supplements/SupplementsPage'
 import { HydrationPage } from '@/features/hydration/HydrationPage'
 import { ProgressPage } from '@/features/progress/ProgressPage'
 import { PersonalizationPage } from '@/features/personalization/PersonalizationPage'
+import { AccountPage, SignInPage } from '@/features/account/AccountPages'
+import { useAutoSync } from '@/services/syncRunner'
 
 function RequireProfile({ children }: { children: React.ReactNode }) {
   const profile = useApp((s) => s.profile)
@@ -19,10 +21,12 @@ function RequireProfile({ children }: { children: React.ReactNode }) {
 
 /** HashRouter keeps routing working from file:// and inside Capacitor's Android WebView. */
 export function App() {
+  useAutoSync()
   return (
     <HashRouter>
       <Routes>
         <Route path="/onboarding" element={<OnboardingPage />} />
+        <Route path="/signin" element={<SignInPage />} />
         <Route element={<RequireProfile><Layout /></RequireProfile>}>
           <Route index element={<DashboardPage />} />
           <Route path="body" element={<BodyPage />} />
@@ -33,6 +37,7 @@ export function App() {
           <Route path="hydration" element={<HydrationPage />} />
           <Route path="progress" element={<ProgressPage />} />
           <Route path="personalization" element={<PersonalizationPage />} />
+          <Route path="account" element={<AccountPage />} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
