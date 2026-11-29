@@ -13,6 +13,7 @@ import { ProgressPage } from '@/features/progress/ProgressPage'
 import { PersonalizationPage } from '@/features/personalization/PersonalizationPage'
 import { AccountPage, SignInPage } from '@/features/account/AccountPages'
 import { useAutoSync } from '@/services/syncRunner'
+import { useReminders } from '@/services/reminders'
 
 function RequireProfile({ children }: { children: React.ReactNode }) {
   const profile = useApp((s) => s.profile)
@@ -22,6 +23,7 @@ function RequireProfile({ children }: { children: React.ReactNode }) {
 /** HashRouter keeps routing working from file:// and inside Capacitor's Android WebView. */
 export function App() {
   useAutoSync()
+  useReminders()
   return (
     <HashRouter>
       <Routes>

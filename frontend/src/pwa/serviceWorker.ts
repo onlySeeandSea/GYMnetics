@@ -33,6 +33,19 @@ self.addEventListener('message', (event) => {
   if (event.data === 'SKIP_WAITING') self.skipWaiting()
 })
 
+// Reminder notifications: open (or focus) the app on the reminder's screen.
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close()
+  const route = (event.notification.data && event.notification.data.route) || '/'
+  const target = new URL('./#' + route, self.registration.scope).href
+  event.waitUntil(
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((list) => {
+      for (const c of list) if ('focus' in c) return c.navigate(target).then((w) => (w || c).focus())
+      return self.clients.openWindow(target)
+    }),
+  )
+})
+
 self.addEventListener('fetch', (event) => {
   const req = event.request
   if (req.method !== 'GET') return

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0 — 2026-11-29 — Milestone 7: reminders
+
+### Added
+- Smart reminders for meals, water, supplements and workouts, planned from your meal times, workout days and time, and each supplement's schedule. Reminders skip what you've already done: a logged meal, water intake already on pace, supplements already taken, a workout already saved.
+- Water reminders every 1.5, 2 or 3 hours (high/normal/low) between breakfast and an hour after dinner, telling you how far behind pace you are. None are sent under a medical fluid restriction.
+- Android app: reminders scheduled as local notifications for the next 48 hours and re-planned whenever you log something (Capacitor Local Notifications, white status-bar icon).
+- Web/PWA: reminders shown while GYMnetics is open; tapping one opens the right screen.
+- Reminders card in Personalization: per-type toggles, frequency, turn on for this device (permission asked only on a button press), test reminder, and a "coming up" list.
+- Tests: frontend 81 (reminder planning rules, delivery, permission flow), E2E with a fake clock that checks the lunch reminder fires exactly once.
+
 ## 0.4.0 — 2026-11-29 — Milestone 9: installable app and Android project
 
 ### Added

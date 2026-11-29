@@ -20,7 +20,9 @@
 - Push notifications / reminders delivery (preferences are saved), sleep tracking.
 - Progress photos, exercise video demonstrations.
 - **No APK built yet.** The Android project is generated and configured, but the build environment had no Android SDK, so it hasn't been compiled or run on a device. Build it in Android Studio (docs/ANDROID.md) and report anything odd, especially camera access and the status-bar area.
-- Native extras not added yet: push notifications, secure token storage, hardware back-button handling beyond the WebView default, iOS project.
+- **Web reminders only arrive while GYMnetics is open** (a tab or the installed app window). Browsers can't schedule notifications for later without a push server; the Android app has no such limit. Reminders are also planned at most 48 hours ahead on Android, so a phone left untouched for two days stops reminding until the app is opened.
+- Reminder times follow the device's clock and time zone.
+- Native extras not added yet: server push notifications, secure token storage, hardware back-button handling beyond the WebView default, iOS project.
 - Personalization "next stage" items partly done (events, feedback, meal-time patterns, suggestions); workout-schedule pattern detection and context-aware assistant are not.
 
 ## Other

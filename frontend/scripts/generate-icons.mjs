@@ -36,6 +36,10 @@ if (fs.existsSync(androidRes)) {
     // Adaptive icon foreground: 108 dp canvas, launcher masks to the central ~66 dp.
     jobs.push({ out: `android/app/src/main/res/mipmap-${d}/ic_launcher_foreground.png`, w: 108 * k, h: 108 * k, svg: svg({ shape: 'none', scale: 0.6 }) })
   }
+  // Status-bar icon for reminders: white mark on transparent, 24 dp.
+  for (const [d, k] of Object.entries(densities)) {
+    jobs.push({ out: `android/app/src/main/res/drawable-${d}/ic_stat_gymnetics.png`, w: 24 * k, h: 24 * k, svg: svg({ shape: 'none', scale: 1.4 }).replaceAll(GREEN, '#ffffff') })
+  }
   // Splash images: keep each existing file's size, mark centred on the dark background.
   for (const dir of fs.readdirSync(androidRes).filter((x) => x.startsWith('drawable'))) {
     const f = path.join(androidRes, dir, 'splash.png')

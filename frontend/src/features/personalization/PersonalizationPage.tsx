@@ -8,6 +8,7 @@ import { useApp } from '@/store/useApp'
 import { allFoods, foodById } from '@/store/selectors'
 import { Badge, Button, Card, CardBody, CardHeader, EmptyState, Field, Input, Notice, PageHeader, Select } from '@/components/ui'
 import { cn } from '@/lib/utils'
+import { RemindersCard } from '@/features/reminders/RemindersCard'
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -108,17 +109,7 @@ export function PersonalizationPage() {
               </div>
             </CardBody>
           </Card>
-          <Card>
-            <CardHeader title="Reminders" subtitle="Preferences are saved now; device notifications arrive with the Android app." />
-            <CardBody className="space-y-3">
-              <div className="grid grid-cols-2 gap-2 text-sm">
-                {(['meals', 'water', 'supplements', 'workouts'] as const).map((k) => (
-                  <label key={k} className="flex items-center gap-2"><input type="checkbox" checked={p.reminders[k]} onChange={(e) => set({ reminders: { ...p.reminders, [k]: e.target.checked } })} className="accent-[var(--accent)]" />{k[0].toUpperCase() + k.slice(1)}</label>
-                ))}
-              </div>
-              <Field label="Frequency" htmlFor="freq"><Select id="freq" value={p.reminders.frequency} onChange={(e) => set({ reminders: { ...p.reminders, frequency: e.target.value as 'low' } })}><option value="low">Low</option><option value="normal">Normal</option><option value="high">High</option></Select></Field>
-            </CardBody>
-          </Card>
+          <RemindersCard />
           <Card>
             <CardHeader title="What GYMnetics has learned" subtitle={`${s.events.length} interaction(s) recorded on this device`} />
             <CardBody className="space-y-2">

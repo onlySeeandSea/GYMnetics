@@ -114,6 +114,8 @@ export interface AppState {
   profile: BodyProfile | null
   foodLogs: FoodLog[]
   customFoods: Food[]
+  /** Reminder notifications on this device (opt-in, not synced: permission is per device). */
+  notificationsEnabled: boolean
   recipes: Recipe[]
   workouts: WorkoutSession[]
   customRoutines: RoutineTemplate[]
@@ -137,6 +139,7 @@ export interface AppState {
   logFood: (l: Omit<FoodLog, 'id' | 'at' | 'date'> & { date?: string }) => void
   removeFoodLog: (id: string) => void
   addCustomFood: (f: Food) => void
+  setNotificationsEnabled: (on: boolean) => void
   /** Keep a database food in My foods (so recipes, favorites and other devices can use it). Updates an older copy. */
   rememberFood: (f: Food) => void
   saveRecipe: (r: Recipe) => void
@@ -175,6 +178,7 @@ const initial = {
   profile: null,
   foodLogs: [],
   customFoods: [],
+  notificationsEnabled: false,
   recipes: [],
   workouts: [],
   customRoutines: [],
@@ -217,6 +221,7 @@ export const useApp = create<AppState>()(
       },
       removeFoodLog: (id) => set((s) => ({ foodLogs: s.foodLogs.filter((f) => f.id !== id), tombstones: [...s.tombstones, tomb('foodLogs', id)] })),
       addCustomFood: (f) => set((s) => ({ customFoods: [...s.customFoods, stamp(f)] })),
+      setNotificationsEnabled: (on) => set({ notificationsEnabled: on }),
       rememberFood: (f) => set((s) => ({ customFoods: [...s.customFoods.filter((x) => x.id !== f.id), stamp(f)] })),
       saveRecipe: (r) => set((s) => ({ recipes: [...s.recipes.filter((x) => x.id !== r.id), stamp(r)] })),
       deleteRecipe: (id) => set((s) => ({ recipes: s.recipes.filter((r) => r.id !== id), tombstones: [...s.tombstones, tomb('recipes', id)] })),

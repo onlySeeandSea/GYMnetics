@@ -57,6 +57,7 @@ one), Android launcher icons (`mipmap-*`, adaptive icon foreground on a `#0A0B0D
 
 - `INTERNET`: sync and food databases.
 - `CAMERA`: food scanner and barcode photos. Android asks the first time the camera is used. Photos stay on the device.
+- `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK` (added by the Local Notifications plugin): reminders. Android 13+ asks when you press "Turn on reminders on this device".
 
 ## Offline behaviour
 

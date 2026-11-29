@@ -78,7 +78,7 @@ export function HydrationPage() {
               </ResponsiveContainer>
             </CardBody>
           </Card>
-          <Notice tone="info">Reminders: your hydration reminder preference is saved in Personalization. Push notifications arrive with the Android app (Milestone 9).</Notice>
+          <Notice tone="info">Water reminders follow your pace toward this target. Turn them on in Personalization → Reminders.</Notice>
         </div>
       </div>
     </div>

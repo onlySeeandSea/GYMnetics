@@ -11,7 +11,7 @@ Legend: ✅ done · 🟡 partial · ⏳ planned
 | M4 | Food databases (USDA FDC, Open Food Facts, FNRI Filipino), barcode, recipes server-side | ✅ USDA + OFF search, barcode lookup, cache, FNRI importer (data entry pending) |
 | M5 | AI food recognition and scanning (model, evaluation, portion estimation research) | 🟡 workflow + service interface |
 | M6 | Workout builder, hypertrophy/strength/calisthenics progression | 🟡 most done locally |
-| M7 | Hydration, supplements, habits and notifications | 🟡 tracking done, notifications pending |
+| M7 | Hydration, supplements, habits and notifications | ✅ tracking + smart reminders (Android local notifications, web while open) |
 | M8 | Progress analytics and AI assistant | 🟡 analytics done, assistant pending |
 | M9 | PWA and Android APK (Capacitor) | ✅ offline PWA + Android project (APK built in Android Studio) |
 | P4 | Adaptive personalization | 🟡 initial stage done; next stage partial |
@@ -39,8 +39,16 @@ Legend: ✅ done · 🟡 partial · ⏳ planned
 3. Tests: service-worker builder unit tests; E2E that installs the service worker on a production build and reloads offline. ✅
 4. Not verified: compiling the APK and running it on a device (no Android SDK in the build environment).
 
-## Recommended next milestone: M7 — habits and reminders
+## M7 acceptance (done)
 
-Notification delivery for water, supplements and training (web notifications in the PWA, Capacitor Local
-Notifications in the Android app), using the reminder preferences that are already saved. After that: M8's AI
-assistant and M5's recognition model, which both need a decision on a model provider.
+1. Reminder planning for meals, water, supplements and workouts from saved preferences and schedules. ✅
+2. Suppression of reminders for things already logged; water reminders by pace; none under a fluid restriction. ✅
+3. Delivery: Android local notifications (48 h ahead, re-planned on change); web notifications while open; tap opens the right screen. ✅
+4. Opt-in per device with permission requested only on a button press; test reminder; upcoming list. ✅
+5. Tests: planning rules, delivery and deduplication, permission flow, fake-clock E2E. ✅
+
+## Recommended next milestone: decide on an AI provider
+
+The remaining big items (M8 AI assistant, M5 food recognition model, the "AI" in personalization) all need a model
+provider, which is a paid service and needs your approval first. Without that, the next most useful work is M6
+polish (workout builder, progression), sleep tracking, and progress photos.

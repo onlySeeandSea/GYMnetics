@@ -33,6 +33,9 @@
 - **D19 Stdlib scrypt + PyJWT (HS256).** No native build dependencies (works on Windows without compilers). Production refuses to start without a strong secret and disables the dev header.
 - **D20 Migration 2 recreates food_logs/workout_sessions** rather than converting integer ids, because no production data existed.
 - **D14 No paid services.** USDA FoodData Central (free key) and Open Food Facts (free, no key) are the only external services. Both can be turned off with `GYMNETICS_EXTERNAL_FOODS_ENABLED=false`.
+- **D29 Reminders are planned on the device, not pushed from the server.** No push service, no account needed, and the plan uses what's already logged locally. Android schedules 48 hours ahead and re-plans on every change; the web shows reminders while the app is open.
+- **D30 Notification opt-in is per device and not synced.** Permission belongs to a device, so turning reminders on for a phone doesn't make a laptop start buzzing. The reminder preferences themselves (types, times, frequency) sync with the personalization profile.
+- **D31 No water nudges under a fluid restriction**, matching the hydration screen's rule of never suggesting more than a clinician's limit.
 - **D26 Hand-written service worker instead of a PWA plugin.** About 40 lines, generated from the build's file list, no Workbox dependency, and the caching rules are easy to read and test.
 - **D27 Updates wait for the user.** A new service worker doesn't take over until "Reload" is pressed, so a workout in progress never has its code replaced underneath it.
 - **D28 Capacitor bundles the web build** instead of loading a hosted URL, so the Android app works offline from first launch and doesn't depend on a web host. Plain-HTTP backends are allowed only in explicit dev builds (`CAP_DEV_CLEARTEXT=1`).

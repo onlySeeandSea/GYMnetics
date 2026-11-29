@@ -12,6 +12,9 @@ const config: CapacitorConfig = {
   backgroundColor: '#0a0b0d',
   server: { androidScheme: 'https', ...(devCleartext ? { cleartext: true } : {}) },
   android: { allowMixedContent: devCleartext },
+  plugins: {
+    LocalNotifications: { smallIcon: 'ic_stat_gymnetics', iconColor: '#22c55e' },
+  },
 }
 
 export default config
