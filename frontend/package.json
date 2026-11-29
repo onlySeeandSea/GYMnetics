@@ -15,6 +15,7 @@
     "android:open": "cap open android"
   },
   "dependencies": {
+    "@capacitor/app": "^8.1.2",
     "@capacitor/core": "^8.6.3",
     "@capacitor/local-notifications": "^8.3.1",
     "class-variance-authority": "^0.7.1",

@@ -66,6 +66,14 @@ test('core MVP journey works without console errors', async ({ page }, info) => 
   await go('Scanner')
   await expect(page.getByText(/Food recognition is not implemented yet/)).toBeVisible()
 
+  if (mobile) {
+    // The More menu closes with Escape (and with the Android back button).
+    await page.getByRole('button', { name: 'More sections' }).click()
+    await expect(page.getByRole('dialog')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+  }
+
   // Hydration
   await go('Hydration')
   await page.getByRole('button', { name: '500 ml' }).click()

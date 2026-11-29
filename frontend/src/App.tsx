@@ -4,6 +4,7 @@ import { Layout, PageLoading } from '@/components/Layout'
 import { useApp } from '@/store/useApp'
 import { useAutoSync } from '@/services/syncRunner'
 import { useReminders } from '@/services/reminders'
+import { useNativeBackButton } from '@/native/backButton'
 
 // Each page is its own chunk so the first screen loads only what it needs. The service worker precaches every chunk,
 // so pages still open offline.
@@ -46,6 +47,7 @@ function RequireProfile({ children }: { children: React.ReactNode }) {
 export function App() {
   useAutoSync()
   useReminders()
+  useNativeBackButton()
   return (
     <HashRouter>
       <Suspense fallback={<PageLoading />}>

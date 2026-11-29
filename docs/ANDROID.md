@@ -59,6 +59,13 @@ one), Android launcher icons (`mipmap-*`, adaptive icon foreground on a `#0A0B0D
 - `CAMERA`: food scanner and barcode photos. Android asks the first time the camera is used. Photos stay on the device.
 - `POST_NOTIFICATIONS`, `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, `WAKE_LOCK` (added by the Local Notifications plugin): reminders. Android 13+ asks when you press "Turn on reminders on this device".
 
+## Back button and returning to the app
+
+- The back button closes an open menu first, then goes back a screen. On a screen opened directly (for example from a
+  reminder) it goes to the dashboard. On the dashboard it leaves the app (minimizes it, so a workout in progress is kept).
+- When the app comes back to the foreground it syncs and re-plans reminders for the next 48 hours.
+- Uses the official `@capacitor/app` plugin. Not yet tried on a device (no Android SDK in the build environment).
+
 ## Offline behaviour
 
 | | Website / PWA | Android app |

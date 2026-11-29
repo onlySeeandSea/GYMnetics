@@ -1,4 +1,5 @@
-import { Component, Suspense, useEffect, useState, type ReactNode } from 'react'
+import { Component, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
+import { useBackHandler } from '@/native/backButton'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Activity, Apple, BedDouble, Camera, CircleUser, Dumbbell, Droplets, LayoutDashboard, LineChart, Menu, Moon, Pill, SlidersHorizontal, Sun, User, X } from 'lucide-react'
 import { useApp } from '@/store/useApp'
@@ -46,6 +47,14 @@ export function Layout() {
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'dark' ? '#0a0b0d' : '#f6f7f8')
   }, [theme])
   useEffect(() => setMoreOpen(false), [loc.pathname])
+  const closeMore = useCallback(() => setMoreOpen(false), [])
+  useBackHandler(moreOpen, closeMore)
+  useEffect(() => {
+    if (!moreOpen) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeMore() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [moreOpen, closeMore])
 
   return (
     <div className="min-h-full lg:grid lg:grid-cols-[240px_1fr]">

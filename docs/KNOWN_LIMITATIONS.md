@@ -20,9 +20,9 @@
 - Exercise video demonstrations.
 - Progress photos are not backed up: losing or resetting the device loses them. Sleep is entered by hand (no wearable import).
 - **No APK built yet.** The Android project is generated and configured, but the build environment had no Android SDK, so it hasn't been compiled or run on a device. Build it in Android Studio (docs/ANDROID.md) and report anything odd, especially camera access and the status-bar area.
-- **Web reminders only arrive while GYMnetics is open** (a tab or the installed app window). Browsers can't schedule notifications for later without a push server; the Android app has no such limit. Reminders are also planned at most 48 hours ahead on Android, so a phone left untouched for two days stops reminding until the app is opened.
+- **Web reminders only arrive while GYMnetics is open** (a tab or the installed app window). Browsers can't schedule notifications for later without a push server; the Android app has no such limit. Reminders are also planned at most 48 hours ahead on Android, so a phone where the app isn't opened for two days stops reminding until it is (opening or switching back to it re-plans).
 - Reminder times follow the device's clock and time zone.
-- Native extras not added yet: server push notifications, secure token storage, hardware back-button handling beyond the WebView default, iOS project.
+- Native extras not added yet: server push notifications, secure token storage, iOS project. Back-button handling is written and unit-tested but not tried on a device.
 - Personalization "next stage" items done except the context-aware assistant, which needs an AI provider.
 - Weekly sets per muscle rely on each exercise's built-in muscle list; custom exercises without one aren't counted. The 10–20 sets range is a general reference for muscle growth, not an individual prescription. Stall detection for weighted bodyweight exercises uses the added weight only.
 

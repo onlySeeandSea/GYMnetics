@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.2 — 2026-11-29 — Android back button and app resume
+
+### Added
+- Android back button: closes the More menu first, then goes back a screen; from a screen opened by a reminder it goes to the dashboard; on the dashboard it minimizes the app. Before, back closed the app from any screen.
+- The Android app syncs and re-plans reminders when it returns to the foreground, so the 48-hour reminder plan is extended every time you switch back to it.
+- The More menu closes with Escape on the web.
+- Uses the official `@capacitor/app` plugin (free, no account).
+- Tests: frontend 123; mobile E2E closes the More menu with Escape.
+
 ## 0.8.1 — 2026-11-29 — Faster loading
 
 ### Changed

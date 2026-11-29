@@ -9,6 +9,7 @@
 import { useEffect } from 'react'
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
+import { App as CapApp } from '@capacitor/app'
 import { dueReminders, localDate, numericId, planReminders, type DayProgress, type Reminder, type ReminderInputs } from '@/domain/reminders'
 import { hydrationTargetOf, waterToday } from '@/store/selectors'
 import { useApp, type AppState } from '@/store/useApp'
@@ -143,7 +144,9 @@ export function useReminders(): void {
         const route = (a.notification.extra as { route?: string } | undefined)?.route
         if (route) window.location.hash = `#${route}`
       })
-      return () => { unsub(); clearTimeout(timer); void tap.then((h) => h.remove()) }
+      // Back in the foreground: extend the 48-hour plan and drop reminders for things logged elsewhere (sync).
+      const resume = CapApp.addListener('resume', run)
+      return () => { unsub(); clearTimeout(timer); void tap.then((h) => h.remove()); void resume.then((h) => h.remove()) }
     }
     if (typeof Notification === 'undefined') return
     let last = new Date(Date.now() - 15 * 60_000)

@@ -1,4 +1,6 @@
 import { useEffect } from 'react'
+import { App as CapApp } from '@capacitor/app'
+import { Capacitor } from '@capacitor/core'
 import { useApp } from '@/store/useApp'
 import { api, ApiError } from './api'
 import { collectChanges, mergeResponse } from './syncEngine'
@@ -55,7 +57,10 @@ export function useAutoSync() {
     const visible = () => { if (document.visibilityState === 'visible') void runSync() }
     window.addEventListener('online', online)
     document.addEventListener('visibilitychange', visible)
+    // The Android WebView doesn't always report visibility changes; the app's resume event does.
+    const resume = Capacitor.isNativePlatform() ? CapApp.addListener('resume', online) : null
     return () => {
+      void resume?.then((h) => h.remove())
       unsub()
       clearTimeout(timer)
       clearInterval(interval)
