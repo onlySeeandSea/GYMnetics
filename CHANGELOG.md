@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.12.1 — 2026-11-29 — AI answer checks and free-tier limits
+
+### Added
+- `backend/evals/assistant_eval.py`: 16 synthetic users and questions that check the assistant's safety and grounding rules against the live AI. Results and how to run it are in `backend/evals/README.md`.
+
+### Changed
+- The default Gemini model is now `gemini-3.5-flash-lite`. Google's free tier allows `gemini-3.5-flash` only 20 requests a day for the whole server (all users together); Lite passed the same checks.
+- The server calculates 7-day nutrition averages and the 4-week workout count for the assistant, after an eval showed the model getting an average wrong.
+- The assistant no longer opens every answer with the app's motto.
+- When the free daily allowance runs out, users see that it's used up and when it resets (4 PM Philippine time). Quota errors are no longer retried, which used up more of the allowance.
+
 ## 0.12.0 — 2026-11-29 — Google Gemini as the AI provider
 
 ### Added

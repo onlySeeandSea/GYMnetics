@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_prefix="GYMNETICS_", extra="ignore")
 
     app_name: str = "GYMnetics API"
-    version: str = "0.12.0"
+    version: str = "0.12.1"
     # SQLite for local prototyping; set GYMNETICS_DATABASE_URL to a PostgreSQL URL in production,
     # e.g. postgresql+psycopg://gymnetics:<password>@localhost:5432/gymnetics
     database_url: str = "sqlite:///./gymnetics.db"
@@ -43,7 +43,9 @@ class Settings(BaseSettings):
     assistant_enabled: bool = True
     # Google Gemini: free tier available from https://aistudio.google.com/apikey (Google may use free-tier data).
     gemini_api_key: str | None = None
-    gemini_model: str = "gemini-3.5-flash"
+    # Flash Lite: the free tier's daily request limit is per model and per project (shared by all users), and
+    # gemini-3.5-flash allows only 20 a day. Lite passed the same safety and grounding evals (evals/README.md).
+    gemini_model: str = "gemini-3.5-flash-lite"
     # Claude: paid per use.
     anthropic_api_key: str | None = None
     assistant_model: str = "claude-opus-5-5"

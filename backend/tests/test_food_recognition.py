@@ -182,6 +182,6 @@ def test_gemini_recognizer_blocked_and_broken_output():
 def test_scanner_status_and_consent_name_the_provider(client, monkeypatch):
     monkeypatch.setattr(get_settings(), "gemini_api_key", "gm-test")
     s = client.get("/api/scanner/status").json()
-    assert s["model_connected"] and s["provider"] == "google" and s["model_name"] == "gemini-3.5-flash"
+    assert s["model_connected"] and s["provider"] == "google" and s["model_name"] == "gemini-3.5-flash-lite"
     r = post(client, consent=False)
     assert r.status_code == 400 and "Google" in r.json()["detail"]

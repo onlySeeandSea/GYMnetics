@@ -34,7 +34,7 @@ Console and create a new one.
 | Setting | Default | What it does |
 |---|---|---|
 | `GYMNETICS_AI_PROVIDER` | `auto` | `auto` (Gemini if its key is set, else Claude), `gemini`, `claude`, or `none` to turn AI off |
-| `GYMNETICS_GEMINI_MODEL` | `gemini-3.5-flash` | Gemini model. Older names such as `gemini-2.5-flash` are no longer offered to new keys |
+| `GYMNETICS_GEMINI_MODEL` | `gemini-3.5-flash-lite` | Gemini model. The free tier's daily limit is per model and shared by every user of the server; `gemini-3.5-flash` allows only 20 requests a day, so Lite is the default (see Limits) |
 | `GYMNETICS_ASSISTANT_ENABLED` | `true` | Set `false` to turn the assistant off even with a key (photo recognition stays on) |
 | `GYMNETICS_ASSISTANT_MODEL` | `claude-opus-5-5` | Claude model. `claude-sonnet-5-5` and `claude-haiku-5-5` are cheaper; answer quality on health questions should be checked before switching |
 | `GYMNETICS_ASSISTANT_EFFORT` | `medium` | `low`, `medium` or `high`. Lower is cheaper and faster. On Gemini, `medium` uses the model's default thinking level |
@@ -45,9 +45,11 @@ Console and create a new one.
 
 ### Cost
 
-**Gemini:** free within the free tier's daily limits (see https://ai.google.dev/gemini-api/docs/rate-limits for
-the current numbers). When the limit is reached, users see "busy or its free quota is used up" until it resets. The
-per-user daily limits above spread the free quota across users.
+**Gemini:** free within the free tier's limits (see https://ai.google.dev/gemini-api/docs/rate-limits for the current
+numbers). The daily limit counts requests per model for the whole Google project, so it's shared by every user of
+the server: on 29 Nov 2026, `gemini-3.5-flash` stopped at 20 requests a day. When the daily limit is reached, users
+see "Today's free AI allowance for this app is used up" with the reset time (midnight Pacific time, 4 PM in the
+Philippines). The app never retries a quota error, so a refusal doesn't use up more of the allowance.
 
 **Claude:** billed per token. At the time of writing, Claude Opus 5.5 costs $4 per million input tokens and $20 per
 million output tokens (check https://www.anthropic.com/pricing for current prices). Each message sends the rules
@@ -112,8 +114,11 @@ within the daily limits.
 ## Limits
 
 - Tested with stand-ins for both APIs (request shape, errors, refusals, photo results) and end-to-end with no key.
-  Gemini was also checked live once (a multi-turn question and a photo with structured output, on
-  `gemini-3.5-flash`); Claude hasn't been run live. Answer quality hasn't been measured with an eval set yet.
+  Answers are checked against the live API with `backend/evals/assistant_eval.py`: 16 synthetic users and questions
+  covering the safety rules and grounding (results in `backend/evals/README.md`). That is a small set; it catches
+  clear failures but doesn't measure overall answer quality. Claude hasn't been run live.
+- Free Gemini is enough for testing and a handful of users. A public app with many users would need a paid Gemini
+  tier (billed per use) or a lower per-user limit.
 - The daily counter lives in the server process (like the sign-in limiter): it resets on restart and isn't shared
   between several workers.
 - Data logged on a device that hasn't synced yet (for example while offline) isn't seen until it syncs.

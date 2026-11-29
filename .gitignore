@@ -12,3 +12,6 @@ coverage/
 .DS_Store
 test-results/
 playwright-report/
+
+# AI eval answers (regenerate with python -m evals.assistant_eval)
+backend/evals/results/

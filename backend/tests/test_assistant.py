@@ -276,6 +276,7 @@ def test_gemini_errors_become_plain_messages():
         (errors.ClientError(403, {"error": {"message": "denied", "status": "PERMISSION_DENIED"}}), 503),
         (errors.ClientError(404, {"error": {"message": "model not found", "status": "NOT_FOUND"}}), 503),
         (errors.ClientError(429, {"error": {"message": "quota", "status": "RESOURCE_EXHAUSTED"}}), 429),
+        (errors.ClientError(429, {"error": {"message": "Generate content requests per day limit exceeded on Free Tier.", "status": "RESOURCE_EXHAUSTED"}}), 429),
         (errors.ClientError(400, {"error": {"message": "bad image", "status": "INVALID_ARGUMENT"}}), 502),
         (errors.ServerError(503, {"error": {"message": "overloaded", "status": "UNAVAILABLE"}}), 502),
         (httpx.ConnectError("no route"), 503),
@@ -284,3 +285,35 @@ def test_gemini_errors_become_plain_messages():
         with pytest.raises(AssistantUnavailable) as e:
             p.reply([], [{"role": "user", "content": "x"}])
         assert e.value.status == status and "gm-test" not in e.value.message
+
+
+def test_nutrition_summary_averages_days_before_today():
+    from datetime import date
+    from app.modules.assistant.context import summarize_nutrition
+
+    def d(day, kcal, unknown=None):
+        return {"date": day, "entries": 3, "kcal": kcal, "protein": kcal / 20, "carbs": 0, "fat": 0, "fiber": 0, "entries_with_unknown_values": unknown or {}}
+
+    s = summarize_nutrition([d("2026-11-27", 2000), d("2026-11-28", 1800, {"fiber": 1}), d("2026-11-29", 500)], date(2026, 11, 29))
+    assert s == {"days_logged_before_today": 2, "average_per_logged_day": {"kcal": 1900, "protein": 95, "carbs": 0, "fat": 0, "fiber": 0},
+                 "days_with_unknown_values": 1, "today_in_progress": True}
+    assert summarize_nutrition([d("2026-11-29", 500)], date(2026, 11, 29)) is None
+
+
+def test_gemini_daily_quota_message_says_when_it_resets():
+    from google.genai import errors
+    p, _ = _gemini(error=errors.ClientError(429, {"error": {"message": "Generate content requests per day limit exceeded on Free Tier.", "status": "RESOURCE_EXHAUSTED"}}))
+    with pytest.raises(AssistantUnavailable) as e:
+        p.reply([], [{"role": "user", "content": "x"}])
+    assert "free AI allowance" in e.value.message and "4 PM Philippine time" in e.value.message
+    p, _ = _gemini(error=errors.ClientError(429, {"error": {"message": "Too many requests per minute", "status": "RESOURCE_EXHAUSTED"}}))
+    with pytest.raises(AssistantUnavailable) as e:
+        p.reply([], [{"role": "user", "content": "x"}])
+    assert "busy" in e.value.message
+
+
+def test_gemini_does_not_retry_quota_errors():
+    from app.modules.assistant.provider import GeminiProvider
+    g = GeminiProvider(api_key="gm-test", model="gemini-3.5-flash-lite", effort="medium", timeout=5)
+    retry = g.client._api_client._http_options.retry_options
+    assert 429 not in retry.http_status_codes and 503 in retry.http_status_codes

@@ -25,6 +25,20 @@ def _live(model, user_id: str):
     return select(model).where(model.user_id == user_id, model.deleted.is_(False))
 
 
+def summarize_nutrition(days: list[dict], today: date) -> dict | None:
+    """Averages over logged days before today. Computed here so the model quotes them instead of doing arithmetic
+    (it got an average wrong in evals). Today is left out because it's usually still being logged."""
+    past = [d for d in days if d["date"] < today.isoformat()]
+    if not past:
+        return None
+    return {
+        "days_logged_before_today": len(past),
+        "average_per_logged_day": {k: round(sum(d[k] for d in past) / len(past)) for k in MACROS},
+        "days_with_unknown_values": sum(1 for d in past if d["entries_with_unknown_values"]),
+        "today_in_progress": any(d["date"] == today.isoformat() for d in days),
+    }
+
+
 def build_context(db: Session, user_id: str, today: date) -> dict:
     ctx: dict = {"today": today.isoformat(), "included": []}
 
@@ -71,6 +85,8 @@ def build_context(db: Session, user_id: str, today: date) -> dict:
              "entries_with_unknown_values": {k: n for k, n in v["entries_missing"].items() if n}}
             for day, v in sorted(days.items())
         ]
+        if summary := summarize_nutrition(ctx["nutrition_last_7_days"], today):
+            ctx["nutrition_summary"] = summary
         ctx["included"].append("food logs (last 7 days, daily totals)")
 
     w_since = datetime.combine(today - timedelta(days=WORKOUT_DAYS - 1), datetime.min.time(), tzinfo=timezone.utc)
@@ -88,6 +104,7 @@ def build_context(db: Session, user_id: str, today: date) -> dict:
                          "volume_kg": round(w.volume_kg or 0), "exercises": exercises})
     if sessions:
         ctx["workouts_last_4_weeks"] = sessions
+        ctx["workout_count_last_4_weeks"] = len(sessions)
         ctx["included"].append("workouts (last 4 weeks)")
 
     weights = [(x.log_date.isoformat(), x.kg) for x in db.scalars(

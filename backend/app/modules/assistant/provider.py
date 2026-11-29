@@ -101,7 +101,8 @@ class GeminiProvider:
         self.model = model
         self.effort = effort
         self.client = client or genai.Client(api_key=api_key, http_options=genai_types.HttpOptions(
-            timeout=int(timeout * 1000), retry_options=genai_types.HttpRetryOptions(attempts=3)))
+            # Retry brief server errors only. Retrying a 429 would spend more of the free tier's small daily quota.
+            timeout=int(timeout * 1000), retry_options=genai_types.HttpRetryOptions(attempts=3, http_status_codes=[408, 500, 502, 503, 504])))
 
     def thinking(self, effort: str) -> genai_types.ThinkingConfig:
         # Gemini 3 models take a thinking level; "medium" maps to the model's default.
@@ -120,7 +121,11 @@ class GeminiProvider:
             if code == 404:
                 raise AssistantUnavailable(503, "The AI model set on this server isn't available. Check GYMNETICS_GEMINI_MODEL.") from e
             if code == 429:
-                raise AssistantUnavailable(429, "The AI service is busy or its free quota is used up. Try again later.") from e
+                if "per day" in msg.lower() or "PerDay" in msg:
+                    # Free-tier quotas are per Google project, so this covers every user of this server.
+                    raise AssistantUnavailable(429, "Today's free AI allowance for this app is used up. It resets at midnight "
+                                                    "Pacific time (4 PM Philippine time, 3 PM during US daylight saving).") from e
+                raise AssistantUnavailable(429, "The AI service is busy. Try again in a minute.") from e
             if 400 <= code < 500:
                 raise AssistantUnavailable(502, "The AI service couldn't process that request.") from e
             raise AssistantUnavailable(502, "The AI service had a problem. Try again later.") from e
