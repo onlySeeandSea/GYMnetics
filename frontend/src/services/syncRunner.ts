@@ -26,7 +26,7 @@ export function runSync(): Promise<void> {
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) {
         setAuth(null)
-        setSync({ status: 'error', error: 'Your session expired. Sign in again to keep syncing.' })
+        setSync({ status: 'error', error: 'You were signed out: your session expired, your password changed, or another device signed this one out. Sign in again to keep syncing. Your data here is kept.' })
       } else {
         setSync({ status: e instanceof ApiError && e.status === 0 ? 'offline' : 'error', error: e instanceof Error ? e.message : 'Sync failed' })
       }
@@ -51,12 +51,16 @@ export function useAutoSync() {
     })
     const interval = setInterval(() => void runSync(), 60_000)
     const online = () => void runSync()
+    // Returning to the app (switching tabs, reopening the Android app) is a good moment to catch up.
+    const visible = () => { if (document.visibilityState === 'visible') void runSync() }
     window.addEventListener('online', online)
+    document.addEventListener('visibilitychange', visible)
     return () => {
       unsub()
       clearTimeout(timer)
       clearInterval(interval)
       window.removeEventListener('online', online)
+      document.removeEventListener('visibilitychange', visible)
     }
   }, [signedIn])
 }

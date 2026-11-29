@@ -7,7 +7,7 @@
 
 ## Not implemented yet
 - **Food recognition model.** The scanner workflow is real; recognition is not. The backend returns no candidates and the UI asks for manual identification.
-- Account extras: email verification, password reset, refresh tokens/session revocation, login rate limiting. The access token lives in local storage (fine for the PWA/Android app; move to secure storage via Capacitor later).
+- Account extras: email verification and "forgot password" (both need an email-sending service, which needs your approval), refresh tokens, a per-device session list. Rate limits are kept in memory per API process, so several workers or servers need a shared store such as Redis. The access token lives in local storage (fine for the PWA/Android app; move to secure storage via Capacitor later).
 - Sync is last-write-wins per record; simultaneous edits of the same record on two devices keep the later one. Behaviour events learned on one device aren't copied to others (the server rebuilds its own from synced logs).
 - Recipe sharing between users.
 - **Filipino food data.** The FNRI importer is ready, but no FNRI rows are included: someone needs to transcribe them from the official tables (`backend/data/fnri_template.csv`).

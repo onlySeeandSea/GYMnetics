@@ -6,7 +6,7 @@ Legend: ✅ done · 🟡 partial · ⏳ planned
 |---|---|---|
 | M0 | Project inspection, architecture, environment | ✅ |
 | M1 | Functional responsive UI, design system, dashboard, essential workflows | ✅ (this MVP) |
-| M2 | Backend integration: auth, user profiles, wire screens to API, offline cache | ✅ accounts + offline-first sync |
+| M2 | Backend integration: auth, user profiles, wire screens to API, offline cache | ✅ accounts + offline-first sync + security (rate limits, password change, sign out other devices) |
 | M3 | BMR/TDEE engine and comprehensive nutrition logging | 🟡 engine done (both layers); logging done locally |
 | M4 | Food databases (USDA FDC, Open Food Facts, FNRI Filipino), barcode, recipes server-side | ✅ USDA + OFF search, barcode lookup, cache, FNRI importer (data entry pending) |
 | M5 | AI food recognition and scanning (model, evaluation, portion estimation research) | 🟡 workflow + service interface |

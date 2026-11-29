@@ -50,6 +50,9 @@ export const api = {
     request<AuthResponse>('/auth/register', { method: 'POST', body: JSON.stringify({ email, password, display_name: displayName }) }),
   login: (email: string, password: string) => request<AuthResponse>('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
   me: (token: string) => request<AuthResponse['user']>('/auth/me', { token }),
+  changePassword: (token: string, currentPassword: string, newPassword: string) =>
+    request<AuthResponse>('/auth/change-password', { method: 'POST', token, body: JSON.stringify({ current_password: currentPassword, new_password: newPassword }) }),
+  signOutOthers: (token: string) => request<AuthResponse>('/auth/sign-out-others', { method: 'POST', token }),
   sync: (token: string, body: SyncRequest) => request<SyncResponse>('/sync', { method: 'POST', body: JSON.stringify(body), token }),
   deleteAccount: (token: string) => request<void>('/me', { method: 'DELETE', token }),
   bodyTargets: (profile: unknown) => request('/body/targets', { method: 'POST', body: JSON.stringify(profile) }),

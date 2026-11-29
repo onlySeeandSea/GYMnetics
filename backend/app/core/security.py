@@ -30,16 +30,28 @@ def verify_password(password: str, stored: str) -> bool:
         return False
 
 
-def create_access_token(user_id: str) -> str:
+# Verified against when the email doesn't exist, so a failed sign-in takes the same time either way.
+_DUMMY_HASH = hash_password(secrets.token_urlsafe(16))
+
+
+def burn_password_check(password: str) -> None:
+    verify_password(password, _DUMMY_HASH)
+
+
+def create_access_token(user_id: str, token_version: int = 0) -> str:
     s = get_settings()
     now = datetime.now(timezone.utc)
-    payload = {"sub": user_id, "iat": now, "exp": now + timedelta(minutes=s.access_token_minutes), "typ": "access"}
+    payload = {"sub": user_id, "ver": token_version, "iat": now, "exp": now + timedelta(minutes=s.access_token_minutes), "typ": "access"}
     return jwt.encode(payload, s.jwt_secret, algorithm="HS256")
 
 
-def decode_access_token(token: str) -> str | None:
+def decode_access_token(token: str) -> tuple[str, int] | None:
+    """Return (user id, token version) for a valid access token, else None."""
     try:
         data = jwt.decode(token, get_settings().jwt_secret, algorithms=["HS256"], options={"require": ["exp", "sub"]})
     except jwt.PyJWTError:
         return None
-    return data.get("sub") if data.get("typ") == "access" else None
+    if data.get("typ") != "access":
+        return None
+    ver = data.get("ver", 0)
+    return (str(data["sub"]), ver if isinstance(ver, int) else -1)

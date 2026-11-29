@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Cloud, CloudOff, Loader2, LogOut, RefreshCw } from 'lucide-react'
 import { api, ApiError } from '@/services/api'
 import { runSync } from '@/services/syncRunner'
@@ -33,6 +33,9 @@ export function AccountPanel({ onSignedIn }: { onSignedIn?: () => void }) {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [confirmSignOut, setConfirmSignOut] = useState(false)
+  const signedIn = !!auth
+  // Opening the account screen refreshes the sync status (and finds out if this device was signed out elsewhere).
+  useEffect(() => { if (signedIn) void runSync() }, [signedIn])
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -81,6 +84,7 @@ export function AccountPanel({ onSignedIn }: { onSignedIn?: () => void }) {
     <Card>
       <CardHeader title={mode === 'login' ? 'Sign in' : 'Create your account'} subtitle="Back up your data and use GYMnetics on more than one device." />
       <CardBody>
+        {sync.error && <Notice tone="warning" className="mb-4">{sync.error}</Notice>}
         <Tabs className="mb-4" value={mode} onChange={(m) => { setMode(m); setError(null) }} items={[{ value: 'login', label: 'Sign in' }, { value: 'register', label: 'Create account' }]} />
         <form onSubmit={submit} className="space-y-3" noValidate>
           {mode === 'register' && <Field label="Display name (optional)" htmlFor="acc-name"><Input id="acc-name" autoComplete="name" value={name} onChange={(e) => setName(e.target.value)} /></Field>}

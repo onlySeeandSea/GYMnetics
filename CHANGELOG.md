@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.6.0 — 2026-11-29 — Account security
+
+### Added
+- Sign-in rate limiting: 5 failed attempts per email per 15 minutes, plus looser per-address limits (mobile carriers share IPs). Locked attempts get HTTP 429 with `Retry-After` and a plain message. Registration is limited per address too.
+- Failed sign-ins take the same time whether or not the email exists.
+- Change password (`POST /auth/change-password`) and "Sign out other devices" (`POST /auth/sign-out-others`). Both sign every other device out via a token version and keep this device signed in with a fresh token. Security card on the Account page.
+- A device that was signed out elsewhere says why on its next sync and keeps its local data. Sync also runs when you return to the app and when you open the Account page.
+- Migration `78fc541ac39b` (users.token_version, users.password_changed_at). API version 0.6.0.
+- Tests: backend 79, frontend 84, E2E password-change journey across two devices.
+
 ## 0.5.0 — 2026-11-29 — Milestone 7: reminders
 
 ### Added

@@ -53,6 +53,8 @@ Filipino foods from the FNRI tables are added with the validating importer:
 `python -m app.modules.nutrition.fct_import data/fnri_foods.csv` (dry run), then `--commit`. Start from
 `backend/data/fnri_template.csv`.
 
+Behind a reverse proxy, set `GYMNETICS_TRUST_PROXY_HEADERS=true` so sign-in rate limits see real client addresses.
+
 For a deployed backend (or the Android build) set `VITE_API_URL=https://your-host/api` when building the frontend, and set `GYMNETICS_ENVIRONMENT=production` plus a random `GYMNETICS_JWT_SECRET` on the server.
 
 To use PostgreSQL: `docker compose up -d db`, set `GYMNETICS_DATABASE_URL=postgresql+psycopg://gymnetics:change-me@localhost:5432/gymnetics` in `backend/.env`, then `alembic upgrade head`.

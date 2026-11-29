@@ -5,12 +5,19 @@ Base path: `/api`. Interactive docs: `http://localhost:8000/docs` (OpenAPI gener
 **Authentication:** user-scoped endpoints need `Authorization: Bearer <access_token>` from register/login.
 In development and tests an `X-User-Id` header is also accepted; it is disabled in production.
 
+**Rate limits:** sign-in allows 5 failed attempts per email per 15 minutes and 50 per IP address; registration 30 per
+IP address per hour; password change 5 wrong current passwords per 15 minutes. Over the limit: `429` with a
+`Retry-After` header (seconds). Tokens carry a version; changing the password or signing out other devices bumps it,
+and older tokens get `401`.
+
 | Method | Path | Description |
 |---|---|---|
 | GET | `/health` | Service and database status |
 | POST | `/auth/register` | `{email, password (8–128), display_name?}` → `{access_token, token_type, user}`; 409 if the email exists |
 | POST | `/auth/login` | `{email, password}` → token; 401 "Incorrect email or password." |
 | GET | `/auth/me` | Current user |
+| POST | `/auth/change-password` | `{current_password, new_password (8–128)}` → new token for this device; every other device's token stops working. 400 for a wrong current password or an unchanged one |
+| POST | `/auth/sign-out-others` | Invalidates every other device's token → new token for this device |
 | POST | `/sync` | Offline-first sync. Body `{since, changes: {collection: [record]}, deletes: [{collection, id, deletedAt}]}`. Response `{server_time, changes, deletes, rejected}`. Collections: `foodLogs, workouts, weights, measurements, waterLogs, supplements, supplementLogs, recipes, customRoutines, customFoods, profile (id "profile"), settings (ids "personalization", "app")`. Records need `id` and `updatedAt`; invalid or demo records are listed in `rejected`. Max 5000 records per request |
 | POST | `/body/targets` | BMR (Mifflin-St Jeor), TDEE, calorie target/delta, protein/carbs/fat/fiber. Validates ranges (422 on bad input) |
 | GET | `/foods?q=&limit=` | Search the shared catalogue (name or local name). Includes source attribution and `last_verified_at` |

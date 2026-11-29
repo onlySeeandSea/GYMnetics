@@ -25,9 +25,9 @@ def current_user(
     """
     if authorization:
         scheme, _, token = authorization.partition(" ")
-        user_id = decode_access_token(token) if scheme.lower() == "bearer" else None
-        user = db.get(User, user_id) if user_id else None
-        if user is None:
+        claims = decode_access_token(token) if scheme.lower() == "bearer" else None
+        user = db.get(User, claims[0]) if claims else None
+        if user is None or claims[1] != (user.token_version or 0):
             raise HTTPException(status_code=401, detail="Invalid or expired token.", headers={"WWW-Authenticate": "Bearer"})
         return user
     if x_user_id and get_settings().dev_header_enabled:

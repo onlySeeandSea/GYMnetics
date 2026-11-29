@@ -5,6 +5,7 @@ import { Logo } from '@/components/Logo'
 import { PageHeader } from '@/components/ui'
 import { InstallCard } from '@/pwa/PwaBanners'
 import { AccountPanel } from './AccountPanel'
+import { SecurityCard } from './SecurityCard'
 
 /** Standalone sign-in for people who already have an account (reached from onboarding). */
 export function SignInPage() {
@@ -22,6 +23,7 @@ export function AccountPage() {
     <div className="max-w-2xl space-y-6">
       <PageHeader title="Account & sync" subtitle="Keep your data safe and in step across devices." />
       <AccountPanel />
+      <SecurityCard />
       <InstallCard />
     </div>
   )

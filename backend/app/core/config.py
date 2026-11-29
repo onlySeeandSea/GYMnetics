@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_prefix="GYMNETICS_", extra="ignore")
 
     app_name: str = "GYMnetics API"
-    version: str = "0.3.0"
+    version: str = "0.6.0"
     # SQLite for local prototyping; set GYMNETICS_DATABASE_URL to a PostgreSQL URL in production,
     # e.g. postgresql+psycopg://gymnetics:<password>@localhost:5432/gymnetics
     database_url: str = "sqlite:///./gymnetics.db"
@@ -20,6 +20,10 @@ class Settings(BaseSettings):
     # HS256 signing secret for access tokens. MUST be set (32+ random chars) in production.
     jwt_secret: str = "dev-only-insecure-secret-change-me-0123456789"
     access_token_minutes: int = 60 * 24 * 14
+    # Trust X-Forwarded-For for rate limiting. Enable only behind your own reverse proxy.
+    trust_proxy_headers: bool = False
+    # Sign-in and registration rate limits. Only turn off for automated local testing.
+    rate_limits_enabled: bool = True
     # Largest sync push accepted in one request.
     sync_max_records: int = 5000
     # External food databases (both free). USDA FoodData Central needs a free key from https://api.data.gov/signup/.

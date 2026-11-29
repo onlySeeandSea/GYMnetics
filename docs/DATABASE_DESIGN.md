@@ -7,7 +7,7 @@ All user-owned tables carry `user_id` and every query filters by it.
 
 | Table | Purpose | Key columns |
 |---|---|---|
-| `users` | Account | `id`, `email` (unique), `password_hash` (salted scrypt), `display_name`, `created_at` |
+| `users` | Account | `id`, `email` (unique), `password_hash` (salted scrypt), `display_name`, `created_at`, `token_version` (bumped to sign out other devices), `password_changed_at` |
 | `food_items` | Food catalogue (shared rows have `owner_user_id = NULL`; custom foods are user-owned) | `nutrients_per_100g` (JSON, missing/null = unknown), `servings`, `allergens`, `tags`, `cost_tier`, `barcode`, **`source`, `source_ref`, `source_label`, `last_verified_at`, `retrieved_at`** (external cache freshness, not verification) |
 | `food_logs` ⟳ | Diary entries | `log_date`, `meal`, `food_id`, `grams`, **`nutrients` snapshot**, `source_label` |
 | `workout_sessions` ⟳ | Training sessions | `performed_at`, `mode`, `duration_min`, `bodyweight_kg`, `exercises` (JSON sets with reps/weight/duration/RIR/RPE/warm-up), `volume_kg` |
