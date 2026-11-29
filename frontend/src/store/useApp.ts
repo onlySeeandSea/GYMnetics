@@ -126,6 +126,8 @@ export interface AppState {
   assistantConsent: boolean
   /** The user agreed, on this device, to send meal photos to Anthropic for recognition. Not synced. */
   scanConsent: boolean
+  /** Optional features the server offers, as last seen (AI needs a key on the server). Not synced. */
+  serverFeatures: { assistant: boolean; foodPhotos: boolean }
   recipes: Recipe[]
   workouts: WorkoutSession[]
   customRoutines: RoutineTemplate[]
@@ -153,6 +155,7 @@ export interface AppState {
   setNotificationsEnabled: (on: boolean) => void
   setAssistantConsent: (on: boolean) => void
   setScanConsent: (on: boolean) => void
+  setServerFeatures: (f: AppState['serverFeatures']) => void
   /** Keep a database food in My foods (so recipes, favorites and other devices can use it). Updates an older copy. */
   rememberFood: (f: Food) => void
   saveRecipe: (r: Recipe) => void
@@ -197,6 +200,7 @@ const initial = {
   notificationsEnabled: false,
   assistantConsent: false,
   scanConsent: false,
+  serverFeatures: { assistant: false, foodPhotos: false },
   recipes: [],
   workouts: [],
   customRoutines: [],
@@ -243,6 +247,7 @@ export const useApp = create<AppState>()(
       setNotificationsEnabled: (on) => set({ notificationsEnabled: on }),
       setAssistantConsent: (on) => set({ assistantConsent: on }),
       setScanConsent: (on) => set({ scanConsent: on }),
+      setServerFeatures: (f) => set((s) => (s.serverFeatures.assistant === f.assistant && s.serverFeatures.foodPhotos === f.foodPhotos ? s : { serverFeatures: f })),
       rememberFood: (f) => set((s) => ({ customFoods: [...s.customFoods.filter((x) => x.id !== f.id), stamp(f)] })),
       saveRecipe: (r) => set((s) => ({ recipes: [...s.recipes.filter((x) => x.id !== r.id), stamp(r)] })),
       deleteRecipe: (id) => set((s) => ({ recipes: s.recipes.filter((r) => r.id !== id), tombstones: [...s.tombstones, tomb('recipes', id)] })),

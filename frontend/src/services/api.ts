@@ -45,6 +45,7 @@ export interface AuthResponse {
 }
 
 export const api = {
+  features: () => request<{ assistant: boolean; food_photo_recognition: boolean }>('/features'),
   health: () => request<{ status: string; database: string; version: string }>('/health'),
   register: (email: string, password: string, displayName: string) =>
     request<AuthResponse>('/auth/register', { method: 'POST', body: JSON.stringify({ email, password, display_name: displayName }) }),

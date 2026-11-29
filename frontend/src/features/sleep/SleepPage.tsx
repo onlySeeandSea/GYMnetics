@@ -85,6 +85,7 @@ export function SleepPage() {
           <Card>
             <CardHeader title="Last 14 nights" />
             <CardBody className="h-56">
+              {chart.every((d) => d.hours == null) ? <p className="flex h-full items-center justify-center text-center text-sm text-muted">Nights you log in the last two weeks show up here.</p> : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chart} margin={{ left: -20, right: 8 }}>
                   <CartesianGrid stroke="var(--border)" vertical={false} />
@@ -94,7 +95,7 @@ export function SleepPage() {
                   <ReferenceLine y={SLEEP_TARGET_MIN / 60} stroke="var(--muted)" strokeDasharray="4 4" />
                   <Bar dataKey="hours" name="Hours asleep" fill="var(--info)" radius={[4, 4, 0, 0]} />
                 </BarChart>
-              </ResponsiveContainer>
+              </ResponsiveContainer>)}
             </CardBody>
           </Card>
           <Card>

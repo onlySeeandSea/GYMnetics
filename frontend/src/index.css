@@ -64,3 +64,8 @@ input[type='number']::-webkit-inner-spin-button { opacity: 0.4; }
 
 /* Grid children may shrink below their content width (prevents mobile overflow). */
 .grid > * { min-width: 0; }
+
+/* Native number spinners are tiny and crowd narrow fields; arrow keys and typing still work. */
+input[type='number']::-webkit-outer-spin-button,
+input[type='number']::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+input[type='number'] { -moz-appearance: textfield; appearance: textfield; }

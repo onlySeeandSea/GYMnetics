@@ -30,7 +30,7 @@ export function SupplementsPage() {
           <Card>
             <CardHeader title="Today" subtitle={`${todayLogs.length} dose(s) logged`} />
             <CardBody className="space-y-2">
-              {s.supplements.filter((x) => x.active).length === 0 && <EmptyState icon={<Pill />} title="No supplements registered" body="Add one on the right to start logging." />}
+              {s.supplements.filter((x) => x.active).length === 0 && <EmptyState icon={<Pill />} title="No supplements registered" body="Register what you take under Register a supplement, then log doses here." />}
               {s.supplements.filter((x) => x.active).map((sup) => {
                 const taken = todayLogs.filter((l) => l.supplementId === sup.id).reduce((a, l) => a + l.servings, 0)
                 return (
@@ -109,12 +109,12 @@ function RegisterSupplement() {
             </div>
             <div>
               <div className="mb-1.5 text-xs font-medium text-muted">Nutrients per serving (from label)</div>
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid gap-2">
                 {EDITABLE.map((k) => (
                   <label key={k} className="flex items-center gap-2 text-xs">
-                    <span className="w-24 shrink-0 text-muted">{NUTRIENT_META[k].label.replace('Carbohydrates', 'Carbs')}</span>
-                    <Input aria-label={NUTRIENT_META[k].label} type="number" step="any" className="h-8" value={perServing[k] ?? ''} onChange={(e) => setPerServing((p) => ({ ...p, [k]: e.target.value === '' ? undefined : Number(e.target.value) }))} />
-                    <span className="w-10 text-muted">{NUTRIENT_META[k].unit}</span>
+                    <span className="w-28 shrink-0 text-muted">{NUTRIENT_META[k].label.replace('Carbohydrates', 'Carbs')}</span>
+                    <Input aria-label={NUTRIENT_META[k].label} type="number" step="any" inputMode="decimal" className="h-8 min-w-0 flex-1" value={perServing[k] ?? ''} onChange={(e) => setPerServing((p) => ({ ...p, [k]: e.target.value === '' ? undefined : Number(e.target.value) }))} />
+                    <span className="w-8 shrink-0 text-muted">{NUTRIENT_META[k].unit}</span>
                   </label>
                 ))}
               </div>

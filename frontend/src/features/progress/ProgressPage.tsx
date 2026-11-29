@@ -101,7 +101,6 @@ export function ProgressPage() {
                 ))}
               </div>
               <Button onClick={saveMeasure} variant="secondary">Save measurements</Button>
-              <p className="text-[11px] text-muted">Progress photos: planned for the backend milestone (stored privately, never shared).</p>
             </CardBody>
           </Card>
         </div>

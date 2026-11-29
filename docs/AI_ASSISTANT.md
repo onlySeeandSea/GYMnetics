@@ -1,5 +1,9 @@
 # AI features: assistant and food photos
 
+GYMnetics is free, and as of 0.11.1 these features are **off by default**: without a key the app hides the Assistant
+and the scanner works as a manual photo log. A Claude Pro or Max subscription can't power them; the API is billed
+separately per use.
+
 The assistant answers questions about your own training, eating and progress. It runs on Claude (Anthropic's
 API), called from the GYMnetics backend. It is **off until the server has an API key**, so nothing is billed
 before you set one up.

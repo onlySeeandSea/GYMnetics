@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.11.1 — 2026-11-29 — Free app, polish pass
+
+### Changed
+- GYMnetics is free, and the AI features stay off (owner's decision). Without an Anthropic key on the server, the Assistant disappears from the menu and the scanner is presented as a plain "Scan a meal" photo log, instead of showing "not set up" messages. New `GET /api/features` tells the app what the server offers.
+- Tabs no longer wrap onto two lines on phones; they scroll sideways instead.
+- Dashboard: "Log food" is the first action. Links no longer wrap buttons, which was invalid HTML and announced twice by screen readers.
+- Supplements: the per-serving nutrient fields are one per row with room for the value (they were cut off on phones and desktop). The empty state no longer says "on the right" on phones.
+- Progress: the weight stats fit on narrow phones. Removed an out-of-date note saying progress photos were planned (they exist).
+- Sleep: the 14-night chart shows a short note instead of empty axes until you log a night.
+- Number fields no longer show the browser's tiny spinner buttons.
+- The dashboard and setup screens start downloading with the app, so opening it doesn't flash "Loading…".
+
 ## 0.11.0 — 2026-11-29 — Food photo recognition (Claude)
 
 ### Added

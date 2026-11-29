@@ -18,7 +18,7 @@ export const NAV = [
   { to: '/supplements', label: 'Supplements', icon: Pill },
   { to: '/hydration', label: 'Hydration', icon: Droplets },
   { to: '/sleep', label: 'Sleep', icon: BedDouble },
-  { to: '/assistant', label: 'Assistant', icon: Sparkles },
+  { to: '/assistant', label: 'Assistant', icon: Sparkles, needs: 'assistant' as const },
   { to: '/personalization', label: 'Personalization', icon: SlidersHorizontal },
   { to: '/account', label: 'Account & sync', icon: CircleUser },
 ]
@@ -42,6 +42,9 @@ export function Layout() {
   const theme = useApp((s) => s.theme)
   const [moreOpen, setMoreOpen] = useState(false)
   const loc = useLocation()
+  const features = useApp((s) => s.serverFeatures)
+  // Hide features this server doesn't offer (the AI ones need an API key), so there are no dead ends.
+  const nav = NAV.filter((n) => !('needs' in n) || features[n.needs as keyof typeof features])
 
   useEffect(() => {
     document.documentElement.classList.toggle('dark', theme === 'dark')
@@ -63,7 +66,7 @@ export function Layout() {
       <aside className="sticky top-0 hidden h-screen flex-col border-r border-border bg-surface lg:flex">
         <div className="px-5 py-5"><Logo /></div>
         <nav className="flex-1 space-y-0.5 px-3" aria-label="Main">
-          {NAV.map((n) => (
+          {nav.map((n) => (
             <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => cn('flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors', isActive ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-surface-2 hover:text-foreground')}>
               <n.icon className="size-4" />
               {n.label}
@@ -98,7 +101,7 @@ export function Layout() {
 
         {/* Mobile bottom navigation */}
         <nav aria-label="Primary" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">
-          {NAV.filter((n) => n.primary).map((n) => (
+          {nav.filter((n) => n.primary).map((n) => (
             <NavLink key={n.to} to={n.to} end={n.to === '/'} className={({ isActive }) => cn('flex flex-col items-center gap-1 py-2.5 text-[10px] font-medium', isActive ? 'text-accent' : 'text-muted')}>
               <n.icon className="size-5" />
               {n.label}
@@ -121,7 +124,7 @@ export function Layout() {
                 <button type="button" aria-label="Close menu" onClick={() => setMoreOpen(false)} className="cursor-pointer text-muted"><X className="size-5" /></button>
               </div>
               <div className="grid grid-cols-2 gap-2">
-                {NAV.filter((n) => !n.primary).map((n) => (
+                {nav.filter((n) => !n.primary).map((n) => (
                   <NavLink key={n.to} to={n.to} className="flex items-center gap-3 rounded-lg border border-border px-3 py-3 text-sm">
                     <n.icon className="size-4 text-accent" />
                     {n.label}

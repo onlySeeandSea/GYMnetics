@@ -30,7 +30,8 @@ describe('scanner with Claude connected', () => {
   it('stays manual and sends nothing when no model is connected', async () => {
     status.mockResolvedValue({ ...connected, modelConnected: false, modelName: null, requiresSignIn: false })
     page()
-    expect(await screen.findByText(/not implemented yet on this server/)).toBeInTheDocument()
+    expect(await screen.findByText(/Use the photo as a reference/)).toBeInTheDocument()
+    expect(screen.queryByText('Claude')).toBeNull()
     await upload()
     await userEvent.click(screen.getByRole('button', { name: 'Identify foods myself' }))
     expect(recognize).not.toHaveBeenCalled()

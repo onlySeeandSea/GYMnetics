@@ -5,6 +5,7 @@ import { useApp } from '@/store/useApp'
 import { useAutoSync } from '@/services/syncRunner'
 import { useReminders } from '@/services/reminders'
 import { useNativeBackButton } from '@/native/backButton'
+import { useServerFeatures } from '@/services/features'
 
 // Each page is its own chunk so the first screen loads only what it needs. The service worker precaches every chunk,
 // so pages still open offline.
@@ -24,8 +25,13 @@ const page = <K extends string>(load: () => Promise<Record<K, React.ComponentTyp
       },
     ),
   )
-const DashboardPage = page(() => import('@/features/dashboard/DashboardPage'), 'DashboardPage')
-const OnboardingPage = page(() => import('@/features/body/OnboardingPage'), 'OnboardingPage')
+// The two possible first screens start downloading with the app, in parallel with it, to keep the first load short.
+const loadDashboard = () => import('@/features/dashboard/DashboardPage')
+const loadOnboarding = () => import('@/features/body/OnboardingPage')
+void loadDashboard().catch(() => {})
+void loadOnboarding().catch(() => {})
+const DashboardPage = page(loadDashboard, 'DashboardPage')
+const OnboardingPage = page(loadOnboarding, 'OnboardingPage')
 const BodyPage = page(() => import('@/features/body/BodyPage'), 'BodyPage')
 const NutritionPage = page(() => import('@/features/nutrition/NutritionPage'), 'NutritionPage')
 const ScannerPage = page(() => import('@/features/scanner/ScannerPage'), 'ScannerPage')
@@ -49,6 +55,7 @@ export function App() {
   useAutoSync()
   useReminders()
   useNativeBackButton()
+  useServerFeatures()
   return (
     <HashRouter>
       <Suspense fallback={<PageLoading />}>

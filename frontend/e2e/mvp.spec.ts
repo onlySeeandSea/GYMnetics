@@ -64,7 +64,8 @@ test('core MVP journey works without console errors', async ({ page }, info) => 
 
   // Scanner honesty
   await go('Scanner')
-  await expect(page.getByText(/Food recognition is not implemented yet/)).toBeVisible()
+  await expect(page.getByText(/Use the photo as a reference while you pick each food/)).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Assistant' })).toHaveCount(0) // AI is off without a server key
 
   if (mobile) {
     // The More menu closes with Escape (and with the Android back button).

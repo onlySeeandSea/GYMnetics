@@ -16,7 +16,7 @@ interface ScanItem {
   portion: 'small' | 'medium' | 'large' | 'custom'
 }
 
-const STEPS = ['Capture', 'Recognize', 'Identify & portion', 'Confirm']
+const STEPS = ['Photo', 'Check photo', 'Foods & portions', 'Confirm']
 
 function portionGrams(food: Food, p: ScanItem['portion']): number {
   const base = food.servings[0].grams
@@ -118,12 +118,12 @@ export function ScannerPage() {
 
   return (
     <div>
-      <PageHeader title="AI food scanner" subtitle="Photograph a meal, identify what's on the plate, estimate portions, then confirm." action={connected ? <Badge tone="accent">Claude</Badge> : <Badge tone="warning">No model connected</Badge>} />
-      <Notice tone="warning" className="mb-6">
+      <PageHeader title="Scan a meal" subtitle={connected ? "Photograph a meal, let Claude suggest what's on the plate, check the portions, then log it." : "Photograph a meal, pick each food on the plate, set the portions, then log it."} action={connected ? <Badge tone="accent">Claude</Badge> : undefined} />
+      <Notice tone={connected ? "warning" : "info"} className="mb-6">
         <TriangleAlert className="mr-1 inline size-3.5" />
         {connected
           ? 'Claude suggests what foods are in the photo and roughly how much. You match each one to a food record and check the portion. '
-          : 'Food recognition is not implemented yet on this server, so you identify the foods yourself. '}
+          : 'Use the photo as a reference while you pick each food. '}
         A photo can't reliably reveal exact ingredients, cooking oil or weight, so every portion here is an estimate you confirm. Nutrients always come from food records, never from the image.
       </Notice>
 

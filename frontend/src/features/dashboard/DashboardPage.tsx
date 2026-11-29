@@ -10,7 +10,7 @@ import { sessionVolume } from '@/domain/workout'
 import { buildDemoData } from '@/data/demo'
 import { useApp, type WidgetId, ALL_WIDGETS } from '@/store/useApp'
 import { allRoutines, dailyTotals, hydrationTargetOf, targetsOf, waterToday } from '@/store/selectors'
-import { Badge, Button, Card, CardBody, CardHeader, Notice, ProgressBar, Ring } from '@/components/ui'
+import { Badge, Button, Card, CardBody, CardHeader, Notice, ProgressBar, Ring, buttonVariants } from '@/components/ui'
 import { Recommendations } from '../nutrition/Recommendations'
 import { addDays, cn, shortDate, todayISO } from '@/lib/utils'
 
@@ -58,9 +58,9 @@ export function DashboardPage() {
           <p className="mt-1 text-xs text-muted">Goal: {GOAL_RULES[profile.goal].label} · {targets.calorieTarget} kcal · {targets.proteinG} g protein</p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Link to="/nutrition" className={buttonVariants({ size: 'sm' })}><Plus />Log food</Link>
+          <Link to="/scanner" className={buttonVariants({ variant: 'outline', size: 'sm' })}><Camera />Scan meal</Link>
           <Button variant="outline" size="sm" onClick={() => setEditing((e) => !e)}><LayoutGrid />{editing ? 'Done' : 'Customize'}</Button>
-          <Link to="/scanner"><Button variant="outline" size="sm"><Camera />Scan meal</Button></Link>
-          <Link to="/nutrition"><Button size="sm"><Plus />Log food</Button></Link>
         </div>
       </div>
 
@@ -176,7 +176,7 @@ function WorkoutWidget() {
           <div className="rounded-lg bg-surface-2 p-2.5"><div className="text-muted">Last session</div><div className="font-medium">{last ? `${last.name} · ${shortDate(last.date)}` : '—'}</div></div>
           <div className="rounded-lg bg-surface-2 p-2.5"><div className="text-muted">7-day volume</div><div className="font-medium tabular">{Math.round(weekVol).toLocaleString()} kg</div></div>
         </div>
-        <Link to="/workouts"><Button size="sm" className="w-full">Start workout</Button></Link>
+        <Link to="/workouts" className={buttonVariants({ size: 'sm', className: 'w-full' })}>Start workout</Link>
       </CardBody>
     </Card>
   )

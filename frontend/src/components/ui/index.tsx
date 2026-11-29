@@ -116,7 +116,7 @@ export function Ring({ value, max, size = 140, stroke = 10, children, tone = 'va
 
 export function Tabs<T extends string>({ value, onChange, items, className }: { value: T; onChange: (v: T) => void; items: { value: T; label: React.ReactNode }[]; className?: string }) {
   return (
-    <div role="tablist" className={cn('inline-flex rounded-lg border border-border bg-surface p-1 text-sm', className)}>
+    <div role="tablist" className={cn('inline-flex max-w-full overflow-x-auto rounded-lg border border-border bg-surface p-1 text-sm [scrollbar-width:none]', className)}>
       {items.map((it) => (
         <button
           key={it.value}
@@ -124,7 +124,7 @@ export function Tabs<T extends string>({ value, onChange, items, className }: { 
           type="button"
           aria-selected={value === it.value}
           onClick={() => onChange(it.value)}
-          className={cn('rounded-md px-3 py-1.5 font-medium transition-colors cursor-pointer', value === it.value ? 'bg-surface-2 text-foreground shadow-sm' : 'text-muted hover:text-foreground')}
+          className={cn('shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 font-medium transition-colors cursor-pointer', value === it.value ? 'bg-surface-2 text-foreground shadow-sm' : 'text-muted hover:text-foreground')}
         >
           {it.label}
         </button>
@@ -137,8 +137,8 @@ export function Stat({ label, value, unit, sub, className }: { label: string; va
   return (
     <div className={cn('min-w-0', className)}>
       <div className="text-[11px] font-medium uppercase tracking-wider text-muted">{label}</div>
-      <div className="mt-1 flex items-baseline gap-1">
-        <span className="font-display text-3xl font-semibold tabular leading-none">{value}</span>
+      <div className="mt-1 flex flex-wrap items-baseline gap-x-1">
+        <span className="font-display text-2xl font-semibold tabular leading-none sm:text-3xl">{value}</span>
         {unit && <span className="text-xs text-muted">{unit}</span>}
       </div>
       {sub && <div className="mt-1 text-xs text-muted">{sub}</div>}

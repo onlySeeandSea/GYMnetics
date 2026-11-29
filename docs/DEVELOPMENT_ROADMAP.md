@@ -47,8 +47,8 @@ Legend: ✅ done · 🟡 partial · ⏳ planned
 4. Opt-in per device with permission requested only on a button press; test reminder; upcoming list. ✅
 5. Tests: planning rules, delivery and deduplication, permission flow, fake-clock E2E. ✅
 
-## Recommended next milestone: measure the AI features
+## Recommended next steps
 
-The assistant and photo recognition run on Claude (D42). Before relying on them: an eval set of real questions and
-meal photos (with weighed portions) to measure answer safety, identification accuracy and portion error, which needs
-a key and will cost a little. Then UI/UX polish and building the Android APK on a device.
+The app is free and the AI features are off (D46). Next: build and test the Android APK on a device (needs Android
+Studio on your computer), more UI/UX work, and deployment to free hosting if you want the website public. If AI is
+turned on later, measure it first with real questions and weighed meals.
