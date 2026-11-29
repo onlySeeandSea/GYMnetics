@@ -10,7 +10,8 @@ describe('onboarding flow', () => {
   it('validates input, computes real targets and lands on the dashboard', async () => {
     const user = userEvent.setup()
     render(<App />)
-    const age = await screen.findByLabelText('Age (years)')
+    // The page is lazy-loaded; the first import can take a few seconds on a cold Windows machine.
+    const age = await screen.findByLabelText('Age (years)', {}, { timeout: 10_000 })
     await user.clear(age)
     await user.type(age, '5')
     await user.click(screen.getByRole('button', { name: /continue/i }))
@@ -31,7 +32,7 @@ describe('onboarding flow', () => {
     // BMR for 75 kg / 175 cm / 25 y male = 1723.75 → 1724
     expect(screen.getByText('1724')).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: /start gymnetics/i }))
-    expect(await screen.findByText(/Discipline is the/i, { selector: 'h1' })).toBeInTheDocument()
+    expect(await screen.findByText(/Discipline is the/i, { selector: 'h1' }, { timeout: 10_000 })).toBeInTheDocument()
     expect(useApp.getState().profile?.weightKg).toBe(75)
-  })
+  }, 30_000)
 })
