@@ -1,20 +1,41 @@
+import { lazy, Suspense } from 'react'
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom'
-import { Layout } from '@/components/Layout'
+import { Layout, PageLoading } from '@/components/Layout'
 import { useApp } from '@/store/useApp'
-import { DashboardPage } from '@/features/dashboard/DashboardPage'
-import { OnboardingPage } from '@/features/body/OnboardingPage'
-import { BodyPage } from '@/features/body/BodyPage'
-import { NutritionPage } from '@/features/nutrition/NutritionPage'
-import { ScannerPage } from '@/features/scanner/ScannerPage'
-import { WorkoutsPage } from '@/features/workouts/WorkoutsPage'
-import { SupplementsPage } from '@/features/supplements/SupplementsPage'
-import { HydrationPage } from '@/features/hydration/HydrationPage'
-import { ProgressPage } from '@/features/progress/ProgressPage'
-import { PersonalizationPage } from '@/features/personalization/PersonalizationPage'
-import { AccountPage, SignInPage } from '@/features/account/AccountPages'
 import { useAutoSync } from '@/services/syncRunner'
 import { useReminders } from '@/services/reminders'
-import { SleepPage } from '@/features/sleep/SleepPage'
+
+// Each page is its own chunk so the first screen loads only what it needs. The service worker precaches every chunk,
+// so pages still open offline.
+const RELOAD_KEY = 'gymnetics:chunk-reload'
+// If a chunk is missing because a new version was deployed while this tab was open, reload once to get the new files.
+const page = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) =>
+  lazy(() =>
+    load().then(
+      (m) => { sessionStorage.removeItem(RELOAD_KEY); return { default: m[name] } },
+      (err) => {
+        if (navigator.onLine && !sessionStorage.getItem(RELOAD_KEY)) {
+          sessionStorage.setItem(RELOAD_KEY, '1')
+          location.reload()
+          return new Promise<never>(() => {})
+        }
+        throw err
+      },
+    ),
+  )
+const DashboardPage = page(() => import('@/features/dashboard/DashboardPage'), 'DashboardPage')
+const OnboardingPage = page(() => import('@/features/body/OnboardingPage'), 'OnboardingPage')
+const BodyPage = page(() => import('@/features/body/BodyPage'), 'BodyPage')
+const NutritionPage = page(() => import('@/features/nutrition/NutritionPage'), 'NutritionPage')
+const ScannerPage = page(() => import('@/features/scanner/ScannerPage'), 'ScannerPage')
+const WorkoutsPage = page(() => import('@/features/workouts/WorkoutsPage'), 'WorkoutsPage')
+const SupplementsPage = page(() => import('@/features/supplements/SupplementsPage'), 'SupplementsPage')
+const HydrationPage = page(() => import('@/features/hydration/HydrationPage'), 'HydrationPage')
+const ProgressPage = page(() => import('@/features/progress/ProgressPage'), 'ProgressPage')
+const SleepPage = page(() => import('@/features/sleep/SleepPage'), 'SleepPage')
+const PersonalizationPage = page(() => import('@/features/personalization/PersonalizationPage'), 'PersonalizationPage')
+const AccountPage = page(() => import('@/features/account/AccountPages'), 'AccountPage')
+const SignInPage = page(() => import('@/features/account/AccountPages'), 'SignInPage')
 
 function RequireProfile({ children }: { children: React.ReactNode }) {
   const profile = useApp((s) => s.profile)
@@ -27,6 +48,7 @@ export function App() {
   useReminders()
   return (
     <HashRouter>
+      <Suspense fallback={<PageLoading />}>
       <Routes>
         <Route path="/onboarding" element={<OnboardingPage />} />
         <Route path="/signin" element={<SignInPage />} />
@@ -45,6 +67,7 @@ export function App() {
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+      </Suspense>
     </HashRouter>
   )
 }

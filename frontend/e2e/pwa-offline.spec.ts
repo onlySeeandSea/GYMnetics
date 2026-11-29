@@ -26,5 +26,9 @@ test('production build installs a service worker and opens offline', async ({ pa
   await expect(page.getByRole('heading', { level: 1 })).toContainText(/Discipline is the/i)
   await page.goto(PREVIEW + '/#/hydration')
   await expect(page.getByRole('heading', { name: 'Hydration' })).toBeVisible()
+  // Pages are separate chunks: one never opened online must still load from the precache.
+  await page.goto(PREVIEW + '/#/progress')
+  await expect(page.getByText('Body weight')).toBeVisible()
+  await expect(page.getByRole('alert')).toHaveCount(0)
   await context.setOffline(false)
 })

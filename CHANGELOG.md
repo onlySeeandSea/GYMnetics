@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.1 — 2026-11-29 — Faster loading
+
+### Changed
+- Each page is now its own download. The first screen loads about 390 kB of JavaScript instead of 960 kB (127 kB compressed); charts load only on pages that show them. The service worker still precaches every page, so the app opens fully offline after the first visit.
+
+### Added
+- If a page fails to load (for example a new version was deployed while the app was open), the app reloads once to pick up the new files. If it still fails, the page shows a message with a Reload button instead of a blank screen, and the navigation keeps working.
+- Tests: frontend 116; the offline E2E opens a page offline that was never opened online.
+
 ## 0.8.0 — 2026-11-29 — Workout progression
 
 ### Added

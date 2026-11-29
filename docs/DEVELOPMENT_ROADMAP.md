@@ -51,4 +51,4 @@ Legend: ✅ done · 🟡 partial · ⏳ planned
 
 The remaining big items (M8 AI assistant, M5 food recognition model, the "AI" in personalization) all need a model
 provider, which is a paid service and needs your approval first. Without that, the remaining non-AI work is UI/UX
-polish, route-level code splitting, and building and testing the Android APK on a device.
+polish and building and testing the Android APK on a device.

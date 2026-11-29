@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_prefix="GYMNETICS_", extra="ignore")
 
     app_name: str = "GYMnetics API"
-    version: str = "0.8.0"
+    version: str = "0.8.1"
     # SQLite for local prototyping; set GYMNETICS_DATABASE_URL to a PostgreSQL URL in production,
     # e.g. postgresql+psycopg://gymnetics:<password>@localhost:5432/gymnetics
     database_url: str = "sqlite:///./gymnetics.db"

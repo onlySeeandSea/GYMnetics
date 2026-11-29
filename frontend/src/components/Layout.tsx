@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { Component, Suspense, useEffect, useState, type ReactNode } from 'react'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
 import { Activity, Apple, BedDouble, Camera, CircleUser, Dumbbell, Droplets, LayoutDashboard, LineChart, Menu, Moon, Pill, SlidersHorizontal, Sun, User, X } from 'lucide-react'
 import { useApp } from '@/store/useApp'
@@ -79,7 +79,11 @@ export function Layout() {
         </header>
 
         <main className="mx-auto max-w-6xl px-4 pb-28 pt-6 sm:px-6 lg:px-8 lg:pb-12 lg:pt-8">
-          <Outlet />
+          <PageErrorBoundary resetKey={loc.pathname}>
+            <Suspense fallback={<PageLoading />}>
+              <Outlet />
+            </Suspense>
+          </PageErrorBoundary>
         </main>
 
         {/* Mobile bottom navigation */}
@@ -121,4 +125,29 @@ export function Layout() {
       </div>
     </div>
   )
+}
+
+/** Shown for the moment a page's code is loading (first visit, or after an update). */
+export function PageLoading() {
+  return <div aria-busy="true" className="py-16 text-center text-sm text-muted">Loading…</div>
+}
+
+/** Keeps the navigation usable when a page fails to load or crashes; your data is untouched. */
+export class PageErrorBoundary extends Component<{ children: ReactNode; resetKey?: string }, { error: Error | null }> {
+  state = { error: null as Error | null }
+  static getDerivedStateFromError(error: Error) { return { error } }
+  componentDidUpdate(prev: { resetKey?: string }) {
+    if (prev.resetKey !== this.props.resetKey && this.state.error) this.setState({ error: null })
+  }
+  render() {
+    if (!this.state.error) return this.props.children
+    const offline = typeof navigator !== 'undefined' && !navigator.onLine
+    return (
+      <div role="alert" className="mx-auto max-w-md py-16 text-center">
+        <p className="font-medium">This page couldn't open.</p>
+        <p className="mt-1 text-sm text-muted">{offline ? "You're offline and this page hasn't been saved for offline use yet." : 'Something went wrong while loading it.'} Your logged data is safe.</p>
+        <button type="button" className="mt-4 rounded-lg border border-border px-4 py-2 text-sm font-medium cursor-pointer" onClick={() => location.reload()}>Reload</button>
+      </div>
+    )
+  }
 }

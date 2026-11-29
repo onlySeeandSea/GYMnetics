@@ -27,5 +27,5 @@
 - Weekly sets per muscle rely on each exercise's built-in muscle list; custom exercises without one aren't counted. The 10–20 sets range is a general reference for muscle growth, not an individual prescription. Stall detection for weighted bodyweight exercises uses the added weight only.
 
 ## Other
-- Large JS bundle (~600 kB minified) — route-level code splitting planned.
+- The shared app code is about 390 kB minified (127 kB compressed) and the chart library about 345 kB, loaded only on pages with charts. Pages are split; the chart library could be trimmed further.
 - Calorie targets are population estimates. Users should recalibrate from their weight trend.
