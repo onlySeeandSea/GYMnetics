@@ -40,7 +40,7 @@ their bodies, what they eat, how they train and how they progress.
 | Nutrition diary, servings/weights, macro + 20 micronutrients, history, weekly report | Done (sample dataset) |
 | Custom foods, favorites, recipe builder with per-serving breakdown | Done (local) |
 | Food scanner workflow (camera/upload → identify → portion → confirm) | Workflow done; **no recognition model** |
-| Workouts: hypertrophy/strength/calisthenics modes, library, routines, sets/reps/weight/RIR, rest timer, PRs, history, progression suggestions | Done |
+| Workouts: hypertrophy/strength/calisthenics modes, library, routines, sets/reps/weight/RIR, rest timer, PRs, history, progression suggestions, weekly sets per muscle, stalled-lift detection | Done |
 | Supplements: registration, daily logging, nutrients counted once, upper-limit warnings | Done |
 | Hydration: personalized estimate, fluid-restriction handling, logging, history | Done |
 | Progress: weight with trend line, measurements, training volume, nutrition consistency | Done |

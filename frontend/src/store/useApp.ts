@@ -88,6 +88,9 @@ export interface MeasurementLog {
 export type WidgetId = 'calories' | 'macros' | 'workout' | 'hydration' | 'weight' | 'recommendations' | 'habits'
 export const ALL_WIDGETS: WidgetId[] = ['calories', 'macros', 'workout', 'recommendations', 'hydration', 'weight', 'habits']
 
+/** Workouts and food logs are kept newest first (the sync merge sorts the same way); screens rely on it. */
+const newestFirst = <T extends { date: string }>(xs: T[]): T[] => [...xs].sort((a, b) => b.date.localeCompare(a.date))
+
 /** Array collections that sync record-by-record. Keys match the server's collection names. */
 export const LIST_COLLECTIONS = ['foodLogs', 'workouts', 'weights', 'measurements', 'waterLogs', 'supplements', 'supplementLogs', 'recipes', 'customRoutines', 'customFoods', 'sleepLogs'] as const
 export type ListCollection = (typeof LIST_COLLECTIONS)[number]
@@ -236,8 +239,8 @@ export const useApp = create<AppState>()(
 
       saveWorkout: (w) =>
         set((s) => ({
-          workouts: [stamp(w), ...s.workouts.filter((x) => x.id !== w.id)],
-          events: s.personalization.enabled ? [...s.events, { type: 'workout_completed', mode: w.mode, at: w.date }] : s.events,
+          workouts: newestFirst([stamp(w), ...s.workouts.filter((x) => x.id !== w.id)]),
+          events: s.personalization.enabled ? [...s.events, { type: 'workout_completed', mode: w.mode, at: w.date, durationMin: w.durationMin }] : s.events,
         })),
       deleteWorkout: (id) => set((s) => ({ workouts: s.workouts.filter((w) => w.id !== id), tombstones: [...s.tombstones, tomb('workouts', id)] })),
       saveRoutine: (r) => set((s) => ({ customRoutines: [...s.customRoutines.filter((x) => x.id !== r.id), stamp(r)] })),
@@ -303,8 +306,8 @@ export const useApp = create<AppState>()(
 
       loadDemo: (data) =>
         set((s) => ({
-          foodLogs: [...(data.foodLogs ?? []), ...s.foodLogs.filter((x) => !x.demo)],
-          workouts: [...(data.workouts ?? []), ...s.workouts.filter((x) => !x.demo)],
+          foodLogs: newestFirst([...(data.foodLogs ?? []), ...s.foodLogs.filter((x) => !x.demo)]),
+          workouts: newestFirst([...(data.workouts ?? []), ...s.workouts.filter((x) => !x.demo)]),
           waterLogs: [...(data.waterLogs ?? []), ...s.waterLogs.filter((x) => !x.demo)],
           weights: [...(data.weights ?? []), ...s.weights.filter((x) => !x.demo)].sort((a, b) => a.date.localeCompare(b.date)),
           measurements: [...(data.measurements ?? []), ...s.measurements.filter((x) => !x.demo)].sort((a, b) => a.date.localeCompare(b.date)),

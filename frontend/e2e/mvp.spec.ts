@@ -57,6 +57,10 @@ test('core MVP journey works without console errors', async ({ page }, info) => 
   await page.screenshot({ path: `test-results/${info.project.name}-workout.png`, fullPage: true })
   await page.getByRole('button', { name: 'Finish' }).click()
   await expect(page.getByText('Workout history')).toBeVisible()
+  const volume = page.getByRole('list', { name: 'Weekly sets per muscle' })
+  await expect(volume).toBeVisible()
+  await expect(volume.getByRole('listitem').filter({ hasText: 'Chest' })).not.toContainText(/^Chest0 sets/)
+  await page.screenshot({ path: `test-results/${info.project.name}-history.png`, fullPage: true })
 
   // Scanner honesty
   await go('Scanner')

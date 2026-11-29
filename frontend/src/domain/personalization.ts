@@ -1,6 +1,7 @@
 import type { Food, NutrientValues } from './nutrients'
 import { scaleNutrients, TAG_ALLERGENS_NOT_PROVIDED, TAG_DIET_UNKNOWN } from './nutrients'
 import type { TrainingMode } from './workout'
+import { schedulePattern } from './training'
 
 /**
  * Adaptive Personalization Engine — initial, rule-based stage.
@@ -73,7 +74,7 @@ export function defaultProfile(): PersonalizationProfile {
 export type BehaviorEvent =
   | { type: 'food_logged'; foodId: string; meal: string; at: string }
   | { type: 'recommendation_feedback'; itemId: string; feedback: FeedbackKind; at: string }
-  | { type: 'workout_completed'; mode: TrainingMode; at: string }
+  | { type: 'workout_completed'; mode: TrainingMode; at: string; durationMin?: number }
   | { type: 'water_logged'; ml: number; at: string }
 
 export const CONFIDENCE_THRESHOLDS = { medium: 3, high: 6 } as const
@@ -111,10 +112,10 @@ export function learnedFoods(events: BehaviorEvent[], profile: PersonalizationPr
 
 export interface PreferenceSuggestion {
   id: string
-  kind: 'save_favorite' | 'adjust_meal_reminder'
+  kind: 'save_favorite' | 'adjust_meal_reminder' | 'adjust_workout_schedule'
   message: string
   confidence: Confidence
-  payload: { foodId?: string; meal?: 'breakfast' | 'lunch' | 'dinner'; time?: string }
+  payload: { foodId?: string; meal?: 'breakfast' | 'lunch' | 'dinner'; time?: string; days?: number[] }
 }
 
 const toMinutes = (hhmm: string) => {
@@ -145,7 +146,7 @@ export function mealTimePatterns(events: BehaviorEvent[], minSamples = 5): Parti
  * Suggestions to confirm with the user. Never applied automatically.
  * High-confidence frequent foods → "save as favorite?". Meal-time drift ≥ 45 min → "move reminder?".
  */
-export function preferenceSuggestions(events: BehaviorEvent[], profile: PersonalizationProfile): PreferenceSuggestion[] {
+export function preferenceSuggestions(events: BehaviorEvent[], profile: PersonalizationProfile, now = new Date()): PreferenceSuggestion[] {
   if (!profile.enabled) return []
   const out: PreferenceSuggestion[] = []
   for (const lf of learnedFoods(events, profile)) {
@@ -168,8 +169,24 @@ export function preferenceSuggestions(events: BehaviorEvent[], profile: Personal
       })
     }
   }
+  // Workout schedule: the days and start time the user actually trains, from the last 6 weeks.
+  const sched = schedulePattern(events.flatMap((e) => (e.type === 'workout_completed' ? [{ at: e.at, durationMin: e.durationMin }] : [])), now)
+  if (sched) {
+    const sameDays = sched.days.join(',') === [...profile.workoutDays].sort((a, b) => a - b).join(',')
+    const timeDiff = Math.abs(toMinutes(sched.startTime) - toMinutes(profile.workoutTime))
+    const id = `sched:${sched.days.join('')}:${sched.startTime}`
+    if ((!sameDays || timeDiff >= 60) && !profile.dismissedSuggestions.includes(id)) {
+      const names = sched.days.map((d) => DAY_NAMES[d]).join(', ')
+      out.push({
+        id, kind: 'adjust_workout_schedule', confidence: confidenceFor(sched.sessions), payload: { days: sched.days, time: sched.startTime },
+        message: `You've been training on ${names} around ${sched.startTime}. Update your workout days and reminder to match?`,
+      })
+    }
+  }
   return out
 }
+
+const DAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
 /** Net feedback score per item. Ignored entirely when personalization is disabled. */
 export function feedbackScores(events: BehaviorEvent[]): Map<string, number> {

@@ -94,3 +94,26 @@ describe('targets are never modified by learning', () => {
     expect(calculateTargets(body)).toEqual(before)
   })
 })
+
+describe('workout schedule suggestion', () => {
+  const now = new Date(2026, 10, 29, 12)
+  const done = (d: number, h: number): BehaviorEvent => ({ type: 'workout_completed', mode: 'hypertrophy', at: new Date(2026, 10, d, h).toISOString(), durationMin: 60 })
+  const tueThuMorning = [3, 5, 10, 12, 17, 19, 24, 26].map((d) => done(d, 7)) // start 06:00
+
+  it('suggests the days and time the user actually trains', () => {
+    const sug = preferenceSuggestions(tueThuMorning, defaultProfile(), now) // profile: Mon/Wed/Fri 18:00
+    const s = sug.find((x) => x.kind === 'adjust_workout_schedule')
+    expect(s?.payload).toEqual({ days: [2, 4], time: '06:00' })
+    expect(s?.message).toMatch(/Tue, Thu around 06:00/)
+  })
+  it('stays quiet when the schedule already matches', () => {
+    const p = { ...defaultProfile(), workoutDays: [4, 2], workoutTime: '06:30' }
+    expect(preferenceSuggestions(tueThuMorning, p, now).some((x) => x.kind === 'adjust_workout_schedule')).toBe(false)
+  })
+  it('respects a dismissed suggestion and the personalization switch', () => {
+    const first = preferenceSuggestions(tueThuMorning, defaultProfile(), now).find((x) => x.kind === 'adjust_workout_schedule')!
+    const dismissed = { ...defaultProfile(), dismissedSuggestions: [first.id] }
+    expect(preferenceSuggestions(tueThuMorning, dismissed, now).some((x) => x.kind === 'adjust_workout_schedule')).toBe(false)
+    expect(preferenceSuggestions(tueThuMorning, { ...defaultProfile(), enabled: false }, now)).toEqual([])
+  })
+})

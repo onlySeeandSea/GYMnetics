@@ -8,6 +8,8 @@ import { allRoutines } from '@/store/selectors'
 import { Badge, Button, Card, CardBody, CardHeader, EmptyState, Field, Input, Notice, PageHeader, Select, Tabs } from '@/components/ui'
 import { cn, shortDate, uid } from '@/lib/utils'
 import { RestTimerBar, useRestTimer } from './RestTimer'
+import { detectStall } from '@/domain/training'
+import { WeeklyVolume } from './WeeklyVolume'
 
 type Tab = 'session' | 'routines' | 'library' | 'history'
 
@@ -31,6 +33,11 @@ function lastEntryFor(workouts: WorkoutSession[], exerciseId: string): ExerciseE
     if (e) return e
   }
   return undefined
+}
+
+/** This exercise's entries, oldest first. */
+function historyFor(workouts: WorkoutSession[], exerciseId: string): ExerciseEntry[] {
+  return [...workouts].sort((a, b) => a.date.localeCompare(b.date)).flatMap((w) => w.exercises.filter((x) => x.exerciseId === exerciseId))
 }
 
 function newEntry(exerciseId: string, workouts: WorkoutSession[], mode: TrainingMode): ExerciseEntry {
@@ -148,10 +155,11 @@ function SessionLogger({ onDone }: { onDone: () => void }) {
         const ex = EXERCISE_BY_ID[e.exerciseId]
         const last = lastEntryFor(s.workouts, e.exerciseId)
         const sug = suggestProgression(last, mode, { lowerBody: ex?.lowerBody })
+        const stall = detectStall(historyFor(s.workouts, e.exerciseId), ex?.substitutions[0] ? EXERCISE_BY_ID[ex.substitutions[0]]?.name : undefined)
         const timed = e.loadType === 'timed'
         return (
           <Card key={ei}>
-            <CardHeader title={ex?.name ?? e.exerciseId} subtitle={sug.message} action={
+            <CardHeader title={ex?.name ?? e.exerciseId} subtitle={stall.stalled ? `${sug.message} ${stall.message}` : sug.message} action={
               <div className="flex gap-1">
                 {ex?.substitutions.length ? (
                   <Select aria-label="Substitute exercise" className="h-8 w-36 text-xs" value="" onChange={(ev) => ev.target.value && setEntries((es) => es.map((x, i) => (i === ei ? newEntry(ev.target.value, s.workouts, mode) : x)))}>
@@ -316,6 +324,7 @@ function HistoryView() {
 
   return (
     <div className="space-y-6">
+      <WeeklyVolume />
       <div className="grid gap-6 lg:grid-cols-[1.3fr_1fr]">
         <Card>
           <CardHeader title="Strength progression" subtitle="Best estimated 1RM per session (Epley)" action={<Select aria-label="Exercise" className="h-8 w-44 text-xs" value={exId} onChange={(e) => setExId(e.target.value)}>{Object.keys(prs).map((id) => <option key={id} value={id}>{EXERCISE_BY_ID[id]?.name ?? id}</option>)}</Select>} />

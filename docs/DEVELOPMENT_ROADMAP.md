@@ -10,11 +10,11 @@ Legend: ✅ done · 🟡 partial · ⏳ planned
 | M3 | BMR/TDEE engine and comprehensive nutrition logging | 🟡 engine done (both layers); logging done locally |
 | M4 | Food databases (USDA FDC, Open Food Facts, FNRI Filipino), barcode, recipes server-side | ✅ USDA + OFF search, barcode lookup, cache, FNRI importer (data entry pending) |
 | M5 | AI food recognition and scanning (model, evaluation, portion estimation research) | 🟡 workflow + service interface |
-| M6 | Workout builder, hypertrophy/strength/calisthenics progression | 🟡 most done locally |
+| M6 | Workout builder, hypertrophy/strength/calisthenics progression | ✅ routines, progression, PRs, weekly sets per muscle, stall detection |
 | M7 | Hydration, supplements, habits and notifications | ✅ tracking + smart reminders (Android local notifications, web while open) |
 | M8 | Progress analytics and AI assistant | 🟡 analytics done, assistant pending |
 | M9 | PWA and Android APK (Capacitor) | ✅ offline PWA + Android project (APK built in Android Studio) |
-| P4 | Adaptive personalization | 🟡 initial stage done; next stage partial |
+| P4 | Adaptive personalization | 🟡 initial stage done; next stage done except the context-aware assistant (needs an AI provider) |
 
 ## M2 acceptance (done)
 
@@ -50,5 +50,5 @@ Legend: ✅ done · 🟡 partial · ⏳ planned
 ## Recommended next milestone: decide on an AI provider
 
 The remaining big items (M8 AI assistant, M5 food recognition model, the "AI" in personalization) all need a model
-provider, which is a paid service and needs your approval first. Without that, the next most useful work is M6
-polish (workout builder, progression), sleep tracking, and progress photos.
+provider, which is a paid service and needs your approval first. Without that, the remaining non-AI work is UI/UX
+polish, route-level code splitting, and building and testing the Android APK on a device.

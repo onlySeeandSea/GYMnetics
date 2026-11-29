@@ -39,6 +39,7 @@ boundaries. Microservices are deliberately avoided until a concrete need appears
 | Data access | `store/` (local) | SQLAlchemy models + sessions |
 | Nutrition calculations | `domain/nutrients.ts`, `domain/body.ts` | `nutrition/service.py`, `body/service.py` |
 | Workout calculations | `domain/workout.ts` | `workouts/service.py` |
+| Training analysis (weekly sets per muscle, stalls, schedule pattern) | `domain/training.ts` | client only |
 | AI/ML inference | `services/foodRecognition.ts` (interface) | `scanner/service.py` (interface) |
 | Recommendation logic | `domain/personalization.ts` | `personalization/service.py` |
 
@@ -114,6 +115,6 @@ photo ──► FoodRecognizer (CV model) ──► candidate food IDs + confide
 
 ## Testing strategy
 
-- **Vitest**: every domain calculation (BMR/TDEE/macros, nutrient scaling/aggregation/recipes, workout volume/1RM/PRs/progression, hydration, weight trend) and every personalization rule; plus a React Testing Library onboarding test.
+- **Vitest**: every domain calculation (BMR/TDEE/macros, nutrient scaling/aggregation/recipes, workout volume/1RM/PRs/progression, weekly sets per muscle, stall and schedule detection, hydration, weight trend) and every personalization rule; plus a React Testing Library onboarding test.
 - **Pytest**: backend calculations, API validation, per-user isolation, all Prompt 4 personalization acceptance rules, scanner honesty, export/delete.
 - **Playwright**: end-to-end journey on desktop and a mobile viewport, failing on any console error or horizontal overflow.

@@ -23,7 +23,8 @@
 - **Web reminders only arrive while GYMnetics is open** (a tab or the installed app window). Browsers can't schedule notifications for later without a push server; the Android app has no such limit. Reminders are also planned at most 48 hours ahead on Android, so a phone left untouched for two days stops reminding until the app is opened.
 - Reminder times follow the device's clock and time zone.
 - Native extras not added yet: server push notifications, secure token storage, hardware back-button handling beyond the WebView default, iOS project.
-- Personalization "next stage" items partly done (events, feedback, meal-time patterns, suggestions); workout-schedule pattern detection and context-aware assistant are not.
+- Personalization "next stage" items done except the context-aware assistant, which needs an AI provider.
+- Weekly sets per muscle rely on each exercise's built-in muscle list; custom exercises without one aren't counted. The 10–20 sets range is a general reference for muscle growth, not an individual prescription. Stall detection for weighted bodyweight exercises uses the added weight only.
 
 ## Other
 - Large JS bundle (~600 kB minified) — route-level code splitting planned.

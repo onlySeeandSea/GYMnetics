@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.0 — 2026-11-29 — Workout progression
+
+### Added
+- Weekly sets per muscle group on the Workouts → History tab, with week-by-week navigation. Counts completed working sets (warm-ups excluded); the first-listed muscle of an exercise gets a full set and the others half a set. Each muscle is compared against a 10–20 sets per week reference for muscle growth (Schoenfeld et al. 2017; Baz-Valle et al. 2022).
+- Stalled-lift detection: when a weighted lift's best estimated 1RM in the last 3 sessions isn't more than 1 % above the earlier best (5 sessions or more), the exercise card suggests a lighter week at about 90 % or a listed substitute, and checking sleep and protein.
+- Workout-schedule suggestion in Personalization: from the last 6 weeks, the weekdays you train in at least half the weeks and your usual start time. If they differ from your saved workout days or time (by an hour or more), it asks before updating them. Needs 6 sessions or more; dismissible; off when personalization is off.
+
+### Fixed
+- Workouts are kept newest first after loading demo data or saving a back-dated workout. Before, the strength chart could run backwards and the "last time" weights for a new session could come from the oldest demo session.
+
+### Tests
+- Frontend 115 (training analysis, schedule suggestion, workout ordering); E2E checks the weekly sets card after finishing a workout.
+
 ## 0.7.0 — 2026-11-29 — Sleep tracking and progress photos
 
 ### Added

@@ -71,6 +71,7 @@ export function PersonalizationPage() {
                 <span className="flex gap-1">
                   <Button size="sm" onClick={() => {
                     if (sg.kind === 'save_favorite') set({ favoriteFoods: [...p.favoriteFoods, sg.payload.foodId!], confirmedFoods: [...p.confirmedFoods, sg.payload.foodId!] })
+                    else if (sg.kind === 'adjust_workout_schedule') set({ workoutDays: sg.payload.days!, workoutTime: sg.payload.time! })
                     else set({ mealTimes: { ...p.mealTimes, [sg.payload.meal!]: sg.payload.time! } })
                   }}>Yes, save</Button>
                   <Button size="sm" variant="ghost" onClick={() => set({ dismissedSuggestions: [...p.dismissedSuggestions, sg.id] })}>No thanks</Button>
