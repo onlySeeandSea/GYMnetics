@@ -18,7 +18,7 @@
 - Philippine PDRI reference values (US IOM DRIs used meanwhile); age/pregnancy-specific references.
 - AI fitness and nutrition assistant.
 - Exercise video demonstrations.
-- Progress photos are not backed up: losing or resetting the device loses them. Sleep is entered by hand (no wearable import).
+- Progress photos are not in backups or sync: losing or resetting the device loses them. Backups are plain, unencrypted JSON, so keep the file somewhere private. Sleep is entered by hand (no wearable import).
 - **No APK built yet.** The Android project is generated and configured, but the build environment had no Android SDK, so it hasn't been compiled or run on a device. Build it in Android Studio (docs/ANDROID.md) and report anything odd, especially camera access and the status-bar area.
 - **Web reminders only arrive while GYMnetics is open** (a tab or the installed app window). Browsers can't schedule notifications for later without a push server; the Android app has no such limit. Reminders are also planned at most 48 hours ahead on Android, so a phone where the app isn't opened for two days stops reminding until it is (opening or switching back to it re-plans).
 - Reminder times follow the device's clock and time zone.

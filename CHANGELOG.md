@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.9.0 — 2026-11-29 — Backup and restore
+
+### Added
+- Download backup (Personalization → Your data): one JSON file with everything you've logged (food, workouts, routines, supplements, water, sleep, weight, measurements, recipes, My foods), your profile, settings and learned preferences. Demo records are left out. Replaces "Export my data", which missed sleep logs and routines.
+- Restore from backup, on the same card and on the first setup screen of a new device. Restoring adds to what's on the device and never deletes; when a record is in both, the newer copy wins. Restored records sync to your account; if you're signed in, the app syncs first so a newer copy from another device isn't overwritten. Damaged or unrelated files are refused with a reason before anything changes. Older export files are accepted.
+- Learned behaviour from a backup is only restored while personalization is on.
+- Tests: frontend 129 (backup format, validation, merge rules); E2E downloads a backup, wipes the device and restores it from setup.
+
 ## 0.8.2 — 2026-11-29 — Android back button and app resume
 
 ### Added

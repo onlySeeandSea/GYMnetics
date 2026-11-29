@@ -8,6 +8,7 @@ import { Logo } from '@/components/Logo'
 import { fieldErrors, GoalFields, PersonalFields, TrainingFields, useProfileDraft } from './ProfileForm'
 import { TargetsSummary } from './TargetsSummary'
 import { cn } from '@/lib/utils'
+import { BackupButtons } from '@/features/backup/BackupButtons'
 
 const STEPS = ['About you', 'Training', 'Goal', 'Your targets']
 
@@ -48,6 +49,7 @@ export function OnboardingPage() {
         </h1>
         <p className="mt-3 text-sm text-muted">Tell us about your body and goal. GYMnetics calculates your BMR, TDEE and macro targets from these values. Your data stays on this device unless you create an account.</p>
         <p className="mt-2 text-sm">Already have an account? <Link to="/signin" className="font-medium text-accent">Sign in</Link></p>
+        <p className="mt-1 text-sm"><BackupButtons restoreOnly onRestored={() => { if (useApp.getState().profile) nav('/') }} /></p>
 
         <ol className="mt-8 grid grid-cols-4 gap-2" aria-label="Onboarding steps">
           {STEPS.map((s, i) => (

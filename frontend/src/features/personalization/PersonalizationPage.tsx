@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { api } from '@/services/api'
-import { Download, RotateCcw, Sparkles, Trash2, X } from 'lucide-react'
+import { RotateCcw, Sparkles, Trash2, X } from 'lucide-react'
 import { learnedFoods, preferenceSuggestions, type PersonalizationProfile } from '@/domain/personalization'
 import { ALLERGEN_OPTIONS, RESTRICTION_OPTIONS } from '@/data/foods'
 import { MODE_DEFAULTS, type TrainingMode } from '@/domain/workout'
@@ -9,6 +9,7 @@ import { allFoods, foodById } from '@/store/selectors'
 import { Badge, Button, Card, CardBody, CardHeader, EmptyState, Field, Input, Notice, PageHeader, Select } from '@/components/ui'
 import { cn } from '@/lib/utils'
 import { RemindersCard } from '@/features/reminders/RemindersCard'
+import { BackupButtons } from '@/features/backup/BackupButtons'
 
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 
@@ -34,15 +35,6 @@ export function PersonalizationPage() {
   const [confirmReset, setConfirmReset] = useState(false)
   const [confirmDelete, setConfirmDelete] = useState(false)
   const [deleteError, setDeleteError] = useState<string | null>(null)
-
-  const exportData = () => {
-    const { profile, foodLogs, customFoods, recipes, workouts, supplements, supplementLogs, waterLogs, weights, measurements, personalization, events } = s
-    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), profile, personalization, events, foodLogs, customFoods, recipes, workouts, supplements, supplementLogs, waterLogs, weights, measurements }, null, 2)], { type: 'application/json' })
-    const a = document.createElement('a')
-    a.href = URL.createObjectURL(blob)
-    a.download = `gymnetics-export-${new Date().toISOString().slice(0, 10)}.json`
-    a.click()
-  }
 
   return (
     <div>
@@ -129,7 +121,7 @@ export function PersonalizationPage() {
       <Card className="mt-6">
         <CardHeader title="Your data" subtitle={s.auth ? `Stored on this device and in your account (${s.auth.email}).` : 'Stored only in this browser. Create an account under Account & sync to back it up.'} />
         <CardBody className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={exportData}><Download />Export my data (JSON)</Button>
+          <BackupButtons />
           {confirmReset ? (
             <span className="flex items-center gap-1"><Button variant="danger" onClick={() => { s.resetLearned(); setConfirmReset(false) }}>Confirm reset learned data</Button><Button size="icon" variant="ghost" aria-label="Cancel" onClick={() => setConfirmReset(false)}><X /></Button></span>
           ) : <Button variant="outline" onClick={() => setConfirmReset(true)}><RotateCcw />Reset learned preferences</Button>}
