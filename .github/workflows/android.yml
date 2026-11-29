@@ -1,5 +1,5 @@
 # Builds a debug Android APK on GitHub's free runners (free for public repositories), so no Android Studio is needed
-# on your computer. Download it from the run's "Artifacts" section. The APK works offline; accounts, sync and AI need
+# on your computer. Download it from the repository's Releases page ("android-latest"), or the run's "Artifacts". The APK works offline; accounts, sync and AI need
 # a backend URL (set the repository variable VITE_API_URL to an HTTPS backend to bake one in).
 name: Android APK
 
@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write  # to publish the APK on the "android-latest" release
 
 jobs:
   apk:
@@ -45,3 +45,16 @@ jobs:
           name: gymnetics-debug-apk
           path: frontend/android/app/build/outputs/apk/debug/*.apk
           retention-days: 30
+      - name: Publish the APK on the "android-latest" release (a plain download link)
+        working-directory: frontend/android/app/build/outputs/apk/debug
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp app-debug.apk GYMnetics-debug.apk
+          notes="Debug build of ${GITHUB_SHA::7}. Install on Android: open the APK and allow installing unknown apps. Works offline; sign-in, sync and AI need an online server."
+          if gh release view android-latest >/dev/null 2>&1; then
+            gh release upload android-latest GYMnetics-debug.apk --clobber
+            gh release edit android-latest --notes "$notes"
+          else
+            gh release create android-latest GYMnetics-debug.apk --title "GYMnetics Android (latest debug build)" --notes "$notes" --prerelease --target "$GITHUB_SHA"
+          fi
