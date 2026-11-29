@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.12.0 — 2026-11-29 — Google Gemini as the AI provider
+
+### Added
+- Google Gemini (official `google-genai` SDK) powers the Assistant and food photo recognition when the server has `GYMNETICS_GEMINI_API_KEY`. Gemini has a free tier, which keeps the app free. Claude still works with an Anthropic key; `GYMNETICS_AI_PROVIDER` picks one when both are set (Gemini by default).
+- `GET /api/features` now returns `ai_provider` (`google`, `anthropic` or null), and the assistant and scanner status endpoints return `provider`.
+
+### Changed
+- The consent screens name the company that receives the data (Google or Anthropic), link its terms, and on Gemini warn that free-tier data may be used by Google to improve its products. Consent is stored per provider: if the server switches, each device asks again.
+- The scanner shows "Gemini" or "Claude" depending on the server.
+- Tests never use a real key, even if the machine's `backend/.env` has one.
+
+### Fixed
+- The assistant end-to-end test looked for the Assistant menu link, which 0.11.1 hides when AI is off. It now checks the link is hidden and opens the page directly.
+
 ## 0.11.1 — 2026-11-29 — Free app, polish pass
 
 ### Changed

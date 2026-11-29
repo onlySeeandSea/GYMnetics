@@ -6,7 +6,7 @@ import { api } from './api'
 export async function refreshFeatures(): Promise<void> {
   try {
     const f = await api.features()
-    useApp.getState().setServerFeatures({ assistant: !!f.assistant, foodPhotos: !!f.food_photo_recognition })
+    useApp.getState().setServerFeatures({ assistant: !!f.assistant, foodPhotos: !!f.food_photo_recognition, aiProvider: f.ai_provider ?? null })
   } catch { /* keep the last known value */ }
 }
 

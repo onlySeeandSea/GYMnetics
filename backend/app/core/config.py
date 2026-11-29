@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_prefix="GYMNETICS_", extra="ignore")
 
     app_name: str = "GYMnetics API"
-    version: str = "0.11.1"
+    version: str = "0.12.0"
     # SQLite for local prototyping; set GYMNETICS_DATABASE_URL to a PostgreSQL URL in production,
     # e.g. postgresql+psycopg://gymnetics:<password>@localhost:5432/gymnetics
     database_url: str = "sqlite:///./gymnetics.db"
@@ -37,15 +37,21 @@ class Settings(BaseSettings):
     # Cached database foods older than this are fetched again on barcode lookup.
     external_cache_days: int = 30
 
-    # AI assistant (Claude, paid per use). Off until GYMNETICS_ANTHROPIC_API_KEY is set; never uses other credentials.
+    # AI features (assistant and food photos). Off until a key is set; never uses other credentials on the machine.
+    # ai_provider: auto (Gemini if its key is set, else Claude) | gemini | claude | none
+    ai_provider: str = "auto"
     assistant_enabled: bool = True
+    # Google Gemini: free tier available from https://aistudio.google.com/apikey (Google may use free-tier data).
+    gemini_api_key: str | None = None
+    gemini_model: str = "gemini-3.5-flash"
+    # Claude: paid per use.
     anthropic_api_key: str | None = None
     assistant_model: str = "claude-opus-5-5"
     assistant_effort: str = "medium"  # low | medium | high: lower is cheaper and faster
     assistant_timeout_seconds: float = 60.0
     # Messages per user per day (UTC), to keep the bill predictable. 0 = no limit.
     assistant_daily_limit: int = 30
-    # Food photo recognition uses the same key and model. Photos per user per day; 0 = no limit.
+    # Food photo recognition uses the same provider and model. Photos per user per day; 0 = no limit.
     scanner_daily_limit: int = 20
     scanner_effort: str = "low"
 

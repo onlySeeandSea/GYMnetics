@@ -45,7 +45,7 @@ export interface AuthResponse {
 }
 
 export const api = {
-  features: () => request<{ assistant: boolean; food_photo_recognition: boolean }>('/features'),
+  features: () => request<{ assistant: boolean; food_photo_recognition: boolean; ai_provider?: string | null }>('/features'),
   health: () => request<{ status: string; database: string; version: string }>('/health'),
   register: (email: string, password: string, displayName: string) =>
     request<AuthResponse>('/auth/register', { method: 'POST', body: JSON.stringify({ email, password, display_name: displayName }) }),
@@ -65,5 +65,5 @@ export const api = {
 }
 
 export interface ChatTurn { role: 'user' | 'assistant'; content: string }
-export interface AssistantStatus { enabled: boolean; model: string | null; daily_limit: number | null; remaining_today: number | null }
+export interface AssistantStatus { enabled: boolean; model: string | null; provider?: string | null; daily_limit: number | null; remaining_today: number | null }
 export interface AssistantAnswer { reply: string; refused: boolean; model: string; data_used: string[]; remaining_today: number | null }

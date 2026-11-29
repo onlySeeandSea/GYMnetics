@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Camera, CheckCircle2, ImageUp, Loader2, RotateCcw, ShieldCheck, Trash2, TriangleAlert } from 'lucide-react'
 import { aggregate, scaleNutrients, type Food } from '@/domain/nutrients'
 import { recognizeFoods, scannerStatus, type RecognitionResult, type RecognizedItem, type ScannerStatus } from '@/services/foodRecognition'
+import { vendorInfo } from '@/services/aiVendor'
 import { matchFoods } from '@/domain/foodMatch'
 import { Link } from 'react-router-dom'
 import { useApp, type Meal } from '@/store/useApp'
@@ -26,7 +27,7 @@ function portionGrams(food: Food, p: ScanItem['portion']): number {
 export function ScannerPage() {
   const logFood = useApp((s) => s.logFood)
   const auth = useApp((s) => s.auth)
-  const scanConsent = useApp((s) => s.scanConsent)
+  const scanConsentTo = useApp((s) => s.scanConsent)
   const setScanConsent = useApp((s) => s.setScanConsent)
   const [status, setStatus] = useState<ScannerStatus | null>(null)
   const [scanError, setScanError] = useState<string | null>(null)
@@ -52,6 +53,8 @@ export function ScannerPage() {
   useEffect(() => { scannerStatus(auth?.token).then(setStatus, () => setStatus(null)) }, [auth])
   const connected = !!status?.modelConnected
   const canRecognize = connected && !!auth
+  const vendor = vendorInfo(status?.provider)
+  const scanConsent = !!status?.provider && scanConsentTo === status.provider
   const startCam = async () => {
     setCamError(null)
     try {
@@ -118,11 +121,11 @@ export function ScannerPage() {
 
   return (
     <div>
-      <PageHeader title="Scan a meal" subtitle={connected ? "Photograph a meal, let Claude suggest what's on the plate, check the portions, then log it." : "Photograph a meal, pick each food on the plate, set the portions, then log it."} action={connected ? <Badge tone="accent">Claude</Badge> : undefined} />
+      <PageHeader title="Scan a meal" subtitle={connected ? `Photograph a meal, let ${vendor.model} suggest what's on the plate, check the portions, then log it.` : "Photograph a meal, pick each food on the plate, set the portions, then log it."} action={connected ? <Badge tone="accent">{vendor.model}</Badge> : undefined} />
       <Notice tone={connected ? "warning" : "info"} className="mb-6">
         <TriangleAlert className="mr-1 inline size-3.5" />
         {connected
-          ? 'Claude suggests what foods are in the photo and roughly how much. You match each one to a food record and check the portion. '
+          ? `${vendor.model} suggests what foods are in the photo and roughly how much. You match each one to a food record and check the portion. `
           : 'Use the photo as a reference while you pick each food. '}
         A photo can't reliably reveal exact ingredients, cooking oil or weight, so every portion here is an estimate you confirm. Nutrients always come from food records, never from the image.
       </Notice>
@@ -135,7 +138,7 @@ export function ScannerPage() {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
         <Card>
-          <CardHeader title="Photo" subtitle={canRecognize ? 'Sent to Anthropic only when you press Analyse, then discarded. Not stored by GYMnetics.' : 'Stays on this device.'} action={image && <Button size="sm" variant="ghost" onClick={reset}><RotateCcw />Retake</Button>} />
+          <CardHeader title="Photo" subtitle={canRecognize ? `Sent to ${vendor.company} only when you press Analyse. Not stored by GYMnetics.` : 'Stays on this device.'} action={image && <Button size="sm" variant="ghost" onClick={reset}><RotateCcw />Retake</Button>} />
           <CardBody>
             {!image && !camOn && (
               <div className="grid gap-3 sm:grid-cols-2">
@@ -159,8 +162,9 @@ export function ScannerPage() {
             )}
             {step === 1 && canRecognize && !scanConsent && (
               <div className="mt-4 space-y-2 rounded-lg border border-border p-3 text-xs">
-                <p>To recognise foods, this photo (resized, without location data) is sent to <strong>Anthropic</strong>, which makes the Claude AI model. GYMnetics doesn't keep it. The result is a guess you check before logging.</p>
-                <Button size="sm" onClick={() => { setScanConsent(true); void recognize() }}><ShieldCheck />Allow on this device and analyse</Button>
+                <p>To recognise foods, this photo (resized, without location data) is sent to <strong>{vendor.company}</strong>, which makes the {vendor.model} AI model. GYMnetics doesn't keep it. The result is a guess you check before logging.</p>
+                {vendor.caution && <p className="text-warning">{vendor.caution}</p>}
+                <Button size="sm" onClick={() => { setScanConsent(status?.provider ?? null); void recognize() }}><ShieldCheck />Allow on this device and analyse</Button>
               </div>
             )}
             {step === 1 && (!canRecognize || scanConsent) && (
@@ -170,7 +174,7 @@ export function ScannerPage() {
             {scanError && <Notice tone="warning" className="mt-4">{scanError} You can still add the foods yourself.</Notice>}
             {result && (
               <div className="mt-4 rounded-lg border border-border p-3 text-xs">
-                <div className="flex items-center justify-between"><span className="font-medium">What Claude sees</span><Badge tone="info">AI guess</Badge></div>
+                <div className="flex items-center justify-between"><span className="font-medium">What {vendor.model} sees</span><Badge tone="info">AI guess</Badge></div>
                 <p className="mt-1 text-muted">{result.message}</p>
               </div>
             )}
@@ -180,7 +184,7 @@ export function ScannerPage() {
         <div className="space-y-6">
           {step >= 2 && !done && result && result.items.length > 0 && (
             <Card>
-              <CardHeader title="Suggested foods" subtitle="Pick the food record that matches each one. The portion is Claude's estimate; adjust it below." />
+              <CardHeader title="Suggested foods" subtitle={`Pick the food record that matches each one. The portion is ${vendor.model}'s estimate; adjust it below.`} />
               <CardBody className="space-y-2">
                 {result.items.map((it) => (
                   <RecognizedRow key={it.name} item={it} matches={matchFoods(it, allKnownFoods)} added={(id) => items.some((x) => x.food.id === id)}

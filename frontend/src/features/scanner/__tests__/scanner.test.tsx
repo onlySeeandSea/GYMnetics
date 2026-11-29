@@ -13,7 +13,7 @@ vi.mock('@/services/foodRecognition', () => ({
 import { useApp } from '@/store/useApp'
 import { ScannerPage } from '../ScannerPage'
 
-const connected = { modelConnected: true, modelName: 'claude-opus-5-5', requiresSignIn: true, dailyLimit: 20, remainingToday: 20 }
+const connected = { modelConnected: true, modelName: 'claude-opus-5-5', provider: 'anthropic', requiresSignIn: true, dailyLimit: 20, remainingToday: 20 }
 const page = () => render(<MemoryRouter><ScannerPage /></MemoryRouter>)
 const upload = async () => {
   const file = new File([new Uint8Array([0xff, 0xd8, 0xff])], 'meal.jpg', { type: 'image/jpeg' })
@@ -28,7 +28,7 @@ describe('scanner with Claude connected', () => {
   })
 
   it('stays manual and sends nothing when no model is connected', async () => {
-    status.mockResolvedValue({ ...connected, modelConnected: false, modelName: null, requiresSignIn: false })
+    status.mockResolvedValue({ ...connected, modelConnected: false, modelName: null, provider: null, requiresSignIn: false })
     page()
     expect(await screen.findByText(/Use the photo as a reference/)).toBeInTheDocument()
     expect(screen.queryByText('Claude')).toBeNull()
@@ -62,7 +62,7 @@ describe('scanner with Claude connected', () => {
     await upload()
     expect(screen.getByText(/sent to/)).toHaveTextContent('Anthropic')
     await userEvent.click(screen.getByRole('button', { name: /Allow on this device and analyse/ }))
-    expect(useApp.getState().scanConsent).toBe(true)
+    expect(useApp.getState().scanConsent).toBe('anthropic')
     expect(recognize).toHaveBeenCalledWith(expect.any(Blob), { token: 't', consent: true })
 
     const rice = await screen.findByRole('group', { name: 'Suggested: white rice, cooked' })
@@ -76,9 +76,21 @@ describe('scanner with Claude connected', () => {
     expect(screen.getByLabelText('Search foods')).toHaveValue('kaldereta')
   })
 
+  it('names Gemini and Google, with the free-tier warning, when the server runs Gemini', async () => {
+    useApp.getState().setAuth({ token: 't', userId: 'u', email: null, displayName: '' })
+    useApp.getState().setScanConsent('anthropic') // consent to another provider doesn't carry over
+    status.mockResolvedValue({ ...connected, modelName: 'gemini-3.5-flash', provider: 'google' })
+    page()
+    await screen.findByText('Gemini')
+    await upload()
+    expect(screen.getByText(/this photo \(resized/)).toHaveTextContent('Google')
+    expect(screen.getByText(/free tier, Google may use/)).toBeInTheDocument()
+    expect(screen.queryByText(/Anthropic|Claude/)).toBeNull()
+  })
+
   it('shows a failure and keeps the manual path open', async () => {
     useApp.getState().setAuth({ token: 't', userId: 'u', email: null, displayName: '' })
-    useApp.getState().setScanConsent(true)
+    useApp.getState().setScanConsent('anthropic')
     status.mockResolvedValue(connected)
     recognize.mockRejectedValue(new Error("You've used today's photo scans."))
     page()

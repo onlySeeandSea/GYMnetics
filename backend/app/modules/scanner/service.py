@@ -10,7 +10,8 @@ from dataclasses import dataclass, field
 from typing import Protocol
 
 from app.core.config import get_settings
-from app.modules.assistant.provider import AssistantUnavailable, ClaudeProvider, get_claude
+from app.modules.assistant.provider import AssistantUnavailable, ClaudeProvider, GeminiProvider, get_ai
+from google.genai import types as genai_types
 
 
 @dataclass
@@ -52,6 +53,7 @@ class NoModelRecognizer:
     """Honest placeholder: returns no candidates rather than fabricated ones."""
 
     model_name = None
+    vendor = None
 
     def recognize(self, image_bytes: bytes, content_type: str) -> RecognitionResult:
         return RecognitionResult(
@@ -137,7 +139,16 @@ def parse_recognition(text: str, model: str) -> RecognitionResult:
     return RecognitionResult(model_name=model, model_connected=True, items=items, is_food=is_food, message=message)
 
 
+def _json_schema_for_gemini(schema: dict) -> dict:
+    """Gemini's response schema doesn't take additionalProperties; the rest is the same JSON Schema."""
+    if isinstance(schema, dict):
+        return {k: _json_schema_for_gemini(v) for k, v in schema.items() if k != "additionalProperties"}
+    return schema
+
+
 class ClaudeRecognizer:
+    vendor = "anthropic"
+
     def __init__(self, claude: ClaudeProvider):
         self.claude = claude
         self.model_name = claude.model
@@ -163,6 +174,35 @@ class ClaudeRecognizer:
             raise AssistantUnavailable(502, "The photo analysis came back incomplete. Try again.") from e
 
 
+class GeminiRecognizer:
+    vendor = "google"
+
+    def __init__(self, gemini: GeminiProvider):
+        self.gemini = gemini
+        self.model_name = gemini.model
+
+    def recognize(self, image_bytes: bytes, content_type: str) -> RecognitionResult:
+        if content_type not in MEDIA_TYPES:
+            raise AssistantUnavailable(415, "Use a JPEG, PNG, WebP or GIF photo.")
+        resp = self.gemini.generate(
+            [genai_types.Part.from_bytes(data=image_bytes, mime_type=content_type), "Identify the foods in this photo."],
+            system_instruction=RECOGNITION_PROMPT, response_mime_type="application/json",
+            response_json_schema=_json_schema_for_gemini(SCHEMA), thinking_config=self.gemini.thinking(get_settings().scanner_effort))
+        model = getattr(resp, "model_version", None) or self.model_name
+        text, state = self.gemini.outcome(resp)
+        if state == "blocked":
+            return RecognitionResult(model_name=model, model_connected=True, is_food=False,
+                                     message="This photo couldn't be analysed. Add the foods yourself.")
+        try:
+            return parse_recognition(text, model)
+        except (ValueError, TypeError, AttributeError) as e:
+            raise AssistantUnavailable(502, "The photo analysis came back incomplete. Try again.") from e
+
+
 def get_recognizer() -> FoodRecognizer:
-    claude = get_claude()
-    return ClaudeRecognizer(claude) if claude else NoModelRecognizer()
+    ai = get_ai()
+    if isinstance(ai, GeminiProvider):
+        return GeminiRecognizer(ai)
+    if isinstance(ai, ClaudeProvider):
+        return ClaudeRecognizer(ai)
+    return NoModelRecognizer()

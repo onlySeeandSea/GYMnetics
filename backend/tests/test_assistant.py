@@ -17,6 +17,7 @@ PROFILE = {"id": "profile", "age": 30, "sex": "male", "heightCm": 175, "weightKg
 
 class FakeProvider:
     model = "claude-opus-5-5"
+    vendor = "anthropic"
 
     def __init__(self, reply=None, error=None):
         self.calls = []
@@ -111,7 +112,7 @@ def test_daily_limit_protects_the_bill(client, fake, monkeypatch):
     assert r.status_code == 429 and "reset" in r.json()["detail"]
     assert len(fake.calls) == 2
     assert ask(client, user="someone-else").status_code == 200  # per user
-    assert client.get("/api/assistant/status", headers=as_user("u")).json() == {"enabled": True, "model": "claude-opus-5-5", "daily_limit": 2, "remaining_today": 0}
+    assert client.get("/api/assistant/status", headers=as_user("u")).json() == {"enabled": True, "model": "claude-opus-5-5", "provider": "anthropic", "daily_limit": 2, "remaining_today": 0}
 
 
 def test_failed_calls_do_not_use_up_messages(client, monkeypatch):
@@ -189,8 +190,97 @@ def test_data_block_cannot_be_closed_by_a_food_name():
 
 
 def test_features_endpoint_reports_ai_off_without_a_key(client, monkeypatch):
-    assert client.get("/api/features").json() == {"assistant": False, "food_photo_recognition": False}
+    assert client.get("/api/features").json() == {"assistant": False, "food_photo_recognition": False, "ai_provider": None}
     monkeypatch.setattr(get_settings(), "anthropic_api_key", "sk-test")
-    assert client.get("/api/features").json() == {"assistant": True, "food_photo_recognition": True}
+    assert client.get("/api/features").json() == {"assistant": True, "food_photo_recognition": True, "ai_provider": "anthropic"}
     monkeypatch.setattr(get_settings(), "assistant_enabled", False)
-    assert client.get("/api/features").json() == {"assistant": False, "food_photo_recognition": True}
+    assert client.get("/api/features").json() == {"assistant": False, "food_photo_recognition": True, "ai_provider": "anthropic"}
+
+
+def test_provider_choice_prefers_gemini_when_both_keys_are_set(client, monkeypatch):
+    s = get_settings()
+    monkeypatch.setattr(s, "anthropic_api_key", "sk-test")
+    monkeypatch.setattr(s, "gemini_api_key", "gm-test")
+    assert client.get("/api/features").json()["ai_provider"] == "google"
+    monkeypatch.setattr(s, "ai_provider", "claude")
+    assert client.get("/api/features").json()["ai_provider"] == "anthropic"
+    monkeypatch.setattr(s, "ai_provider", "none")
+    assert client.get("/api/features").json() == {"assistant": False, "food_photo_recognition": False, "ai_provider": None}
+    monkeypatch.setattr(s, "ai_provider", "gemini")
+    monkeypatch.setattr(s, "gemini_api_key", None)
+    assert client.get("/api/features").json()["ai_provider"] is None  # asked for Gemini, no key: off, not Claude
+
+
+def test_consent_message_names_the_provider_that_gets_the_data(client, fake):
+    fake.vendor = "google"
+    r = ask(client, consent=False)
+    assert r.status_code == 400 and "Google" in r.json()["detail"]
+
+
+# ---- GeminiProvider against a stand-in SDK client (no network, no cost) ----
+
+def _gemini(response=None, error=None, effort="medium"):
+    from app.modules.assistant.provider import GeminiProvider
+    calls = []
+
+    def generate_content(**kw):
+        calls.append(kw)
+        if error:
+            raise error
+        return response
+
+    p = GeminiProvider(api_key="gm-test", model="gemini-3.5-flash", effort=effort, timeout=5,
+                       client=SimpleNamespace(models=SimpleNamespace(generate_content=generate_content)))
+    return p, calls
+
+
+def _gresp(text="Hello", finish="STOP", block_reason=None, thought=None):
+    parts = ([SimpleNamespace(text=thought, thought=True)] if thought else []) + ([SimpleNamespace(text=text, thought=None)] if text else [])
+    return SimpleNamespace(model_version="gemini-3.6-flash", prompt_feedback=SimpleNamespace(block_reason=block_reason),
+                           candidates=[SimpleNamespace(finish_reason=SimpleNamespace(name=finish), content=SimpleNamespace(parts=parts))])
+
+
+def test_gemini_request_shape():
+    p, calls = _gemini(_gresp(" Train legs. ", thought="hidden reasoning"))
+    out = p.reply([{"type": "text", "text": "rules"}, {"type": "text", "text": "<user_data>{}</user_data>"}],
+                  [{"role": "user", "content": "hi"}, {"role": "assistant", "content": "hello"}, {"role": "user", "content": "plan?"}])
+    assert out.text == "Train legs." and not out.refused and out.model == "gemini-3.6-flash"
+    kw = calls[0]
+    assert kw["model"] == "gemini-3.5-flash"
+    assert [c.role for c in kw["contents"]] == ["user", "model", "user"]
+    assert kw["config"].system_instruction == "rules\n\n<user_data>{}</user_data>"
+    assert kw["config"].thinking_config is None  # medium effort = model default
+
+
+def test_gemini_safety_block_is_reported_not_hidden():
+    for resp in (_gresp("", finish="SAFETY"), _gresp("", block_reason="SAFETY"),
+                 SimpleNamespace(model_version=None, prompt_feedback=None, candidates=[])):
+        p, _ = _gemini(resp)
+        out = p.reply([], [{"role": "user", "content": "x"}])
+        assert out.refused and out.text == REFUSAL_TEXT
+
+
+def test_gemini_cut_off_with_no_text_is_an_error():
+    p, _ = _gemini(_gresp("", finish="MAX_TOKENS"))
+    with pytest.raises(AssistantUnavailable) as e:
+        p.reply([], [{"role": "user", "content": "x"}])
+    assert e.value.status == 502
+
+
+def test_gemini_errors_become_plain_messages():
+    import httpx
+    from google.genai import errors
+
+    for exc, status in [
+        (errors.ClientError(400, {"error": {"message": "API key not valid. Please pass a valid API key.", "status": "INVALID_ARGUMENT"}}), 503),
+        (errors.ClientError(403, {"error": {"message": "denied", "status": "PERMISSION_DENIED"}}), 503),
+        (errors.ClientError(404, {"error": {"message": "model not found", "status": "NOT_FOUND"}}), 503),
+        (errors.ClientError(429, {"error": {"message": "quota", "status": "RESOURCE_EXHAUSTED"}}), 429),
+        (errors.ClientError(400, {"error": {"message": "bad image", "status": "INVALID_ARGUMENT"}}), 502),
+        (errors.ServerError(503, {"error": {"message": "overloaded", "status": "UNAVAILABLE"}}), 502),
+        (httpx.ConnectError("no route"), 503),
+    ]:
+        p, _ = _gemini(error=exc)
+        with pytest.raises(AssistantUnavailable) as e:
+            p.reply([], [{"role": "user", "content": "x"}])
+        assert e.value.status == status and "gm-test" not in e.value.message

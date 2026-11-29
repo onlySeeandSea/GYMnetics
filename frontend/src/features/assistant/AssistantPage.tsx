@@ -4,6 +4,7 @@ import { Send, ShieldCheck, Sparkles, Trash2 } from 'lucide-react'
 import { useApp } from '@/store/useApp'
 import { api, ApiError, type AssistantStatus, type ChatTurn } from '@/services/api'
 import { runSync } from '@/services/syncRunner'
+import { vendorInfo } from '@/services/aiVendor'
 import { Badge, Button, Card, CardBody, CardHeader, Notice, PageHeader } from '@/components/ui'
 import { cn } from '@/lib/utils'
 
@@ -26,7 +27,8 @@ export function historyToSend(turns: ChatTurn[]): ChatTurn[] {
 
 export function AssistantPage() {
   const auth = useApp((s) => s.auth)
-  const consent = useApp((s) => s.assistantConsent)
+  const consentedTo = useApp((s) => s.assistantConsent)
+  const featuresProvider = useApp((s) => s.serverFeatures.aiProvider)
   const setConsent = useApp((s) => s.setAssistantConsent)
   const [status, setStatus] = useState<AssistantStatus | null>(null)
   const [statusError, setStatusError] = useState<string | null>(null)
@@ -66,6 +68,10 @@ export function AssistantPage() {
 
   const header = <PageHeader title="Assistant" subtitle="Ask about your training, eating and progress. Answers use what you've logged." />
 
+  const provider = status?.provider ?? featuresProvider
+  const vendor = vendorInfo(provider)
+  const consent = !!provider && consentedTo === provider
+
   if (!auth) {
     return (
       <div>
@@ -80,7 +86,7 @@ export function AssistantPage() {
     return (
       <div>
         {header}
-        <Notice>The assistant isn't set up on this server yet. Whoever runs the server needs to add an Anthropic API key (see docs/AI_ASSISTANT.md).</Notice>
+        <Notice>The assistant isn't set up on this server yet. Whoever runs the server needs to add a Gemini or Anthropic API key (see docs/AI_ASSISTANT.md).</Notice>
       </div>
     )
   }
@@ -92,15 +98,16 @@ export function AssistantPage() {
         <Card className="max-w-2xl">
           <CardHeader title="Before you start" action={<ShieldCheck className="size-5 text-accent" />} />
           <CardBody className="space-y-3 text-sm">
-            <p>To answer, GYMnetics sends your question and a summary of your logs to <strong>Anthropic</strong>, the company that makes the Claude AI model:</p>
+            <p>To answer, GYMnetics sends your question and a summary of your logs to <strong>{vendor.company}</strong>, the company that makes the {vendor.model} AI model:</p>
             <ul className="list-disc space-y-1 pl-5 text-muted">
               <li>Body profile and calorie targets</li>
               <li>Daily food totals (last 7 days), workouts (last 4 weeks), weigh-ins (last 6 weeks), sleep and water (last 7 days), supplement list</li>
               <li>Allergies and diet restrictions, so suggestions stay safe</li>
             </ul>
-            <p className="text-muted">Not sent: your name, email, progress photos or notes. Conversations aren't saved on the GYMnetics server and disappear when you leave this page. See <a className="text-accent" href="https://www.anthropic.com/legal/privacy" target="_blank" rel="noreferrer">Anthropic's privacy policy</a> for how they handle data.</p>
+            {vendor.caution && <Notice tone="warning">{vendor.caution}</Notice>}
+            <p className="text-muted">Not sent: your name, email, progress photos or notes. Conversations aren't saved on the GYMnetics server and disappear when you leave this page.{vendor.policyUrl && <> See <a className="text-accent" href={vendor.policyUrl} target="_blank" rel="noreferrer">{vendor.policyLabel}</a> for how they handle data.</>}</p>
             <p className="text-muted">Answers are AI-generated and can be wrong. They aren't medical advice.</p>
-            <Button onClick={() => setConsent(true)}><Sparkles />Turn on the assistant on this device</Button>
+            <Button onClick={() => setConsent(provider)}><Sparkles />Turn on the assistant on this device</Button>
           </CardBody>
         </Card>
       </div>
@@ -117,7 +124,7 @@ export function AssistantPage() {
           action={
             <div className="flex gap-1">
               {turns.length > 0 && <Button size="sm" variant="ghost" onClick={() => { setTurns([]); setError(null) }}><Trash2 />Clear</Button>}
-              <Button size="sm" variant="ghost" onClick={() => { setConsent(false); setTurns([]) }}>Turn off</Button>
+              <Button size="sm" variant="ghost" onClick={() => { setConsent(null); setTurns([]) }}>Turn off</Button>
             </div>
           }
         />

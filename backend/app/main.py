@@ -55,10 +55,11 @@ def health():
 
 @api.get("/features", tags=["system"], summary="Optional features this server offers (the app hides the rest)")
 def features():
-    from app.modules.assistant.provider import get_claude
+    from app.modules.assistant.provider import get_ai
 
-    has_ai = get_claude() is not None
-    return {"assistant": has_ai and settings.assistant_enabled, "food_photo_recognition": has_ai}
+    ai = get_ai()
+    return {"assistant": ai is not None and settings.assistant_enabled, "food_photo_recognition": ai is not None,
+            "ai_provider": ai.vendor if ai else None}
 
 
 for r in (auth_router, sync_router, body_router, nutrition_router, workouts_router, personalization_router, scanner_router, users_router, assistant_router):

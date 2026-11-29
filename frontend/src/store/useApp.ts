@@ -122,12 +122,15 @@ export interface AppState {
   customFoods: Food[]
   /** Reminder notifications on this device (opt-in, not synced: permission is per device). */
   notificationsEnabled: boolean
-  /** The user agreed, on this device, to send their logged data to Anthropic for assistant answers. Not synced. */
-  assistantConsent: boolean
-  /** The user agreed, on this device, to send meal photos to Anthropic for recognition. Not synced. */
-  scanConsent: boolean
+  /**
+   * The AI provider ("google" or "anthropic") the user agreed, on this device, to send their logged data to for
+   * assistant answers. Consent covers that provider only: if the server switches, the user is asked again. Not synced.
+   */
+  assistantConsent: string | null
+  /** The AI provider the user agreed, on this device, to send meal photos to for recognition. Not synced. */
+  scanConsent: string | null
   /** Optional features the server offers, as last seen (AI needs a key on the server). Not synced. */
-  serverFeatures: { assistant: boolean; foodPhotos: boolean }
+  serverFeatures: { assistant: boolean; foodPhotos: boolean; aiProvider: string | null }
   recipes: Recipe[]
   workouts: WorkoutSession[]
   customRoutines: RoutineTemplate[]
@@ -153,8 +156,8 @@ export interface AppState {
   removeFoodLog: (id: string) => void
   addCustomFood: (f: Food) => void
   setNotificationsEnabled: (on: boolean) => void
-  setAssistantConsent: (on: boolean) => void
-  setScanConsent: (on: boolean) => void
+  setAssistantConsent: (vendor: string | null) => void
+  setScanConsent: (vendor: string | null) => void
   setServerFeatures: (f: AppState['serverFeatures']) => void
   /** Keep a database food in My foods (so recipes, favorites and other devices can use it). Updates an older copy. */
   rememberFood: (f: Food) => void
@@ -198,9 +201,9 @@ const initial = {
   foodLogs: [],
   customFoods: [],
   notificationsEnabled: false,
-  assistantConsent: false,
-  scanConsent: false,
-  serverFeatures: { assistant: false, foodPhotos: false },
+  assistantConsent: null,
+  scanConsent: null,
+  serverFeatures: { assistant: false, foodPhotos: false, aiProvider: null },
   recipes: [],
   workouts: [],
   customRoutines: [],
@@ -245,9 +248,12 @@ export const useApp = create<AppState>()(
       removeFoodLog: (id) => set((s) => ({ foodLogs: s.foodLogs.filter((f) => f.id !== id), tombstones: [...s.tombstones, tomb('foodLogs', id)] })),
       addCustomFood: (f) => set((s) => ({ customFoods: [...s.customFoods, stamp(f)] })),
       setNotificationsEnabled: (on) => set({ notificationsEnabled: on }),
-      setAssistantConsent: (on) => set({ assistantConsent: on }),
-      setScanConsent: (on) => set({ scanConsent: on }),
-      setServerFeatures: (f) => set((s) => (s.serverFeatures.assistant === f.assistant && s.serverFeatures.foodPhotos === f.foodPhotos ? s : { serverFeatures: f })),
+      setAssistantConsent: (vendor) => set({ assistantConsent: vendor }),
+      setScanConsent: (vendor) => set({ scanConsent: vendor }),
+      setServerFeatures: (f) => set((s) => {
+        const o = s.serverFeatures
+        return o.assistant === f.assistant && o.foodPhotos === f.foodPhotos && o.aiProvider === f.aiProvider ? s : { serverFeatures: f }
+      }),
       rememberFood: (f) => set((s) => ({ customFoods: [...s.customFoods.filter((x) => x.id !== f.id), stamp(f)] })),
       saveRecipe: (r) => set((s) => ({ recipes: [...s.recipes.filter((x) => x.id !== r.id), stamp(r)] })),
       deleteRecipe: (id) => set((s) => ({ recipes: s.recipes.filter((r) => r.id !== id), tombstones: [...s.tombstones, tomb('recipes', id)] })),

@@ -11,6 +11,15 @@ from app.modules.nutrition.seed import seed_foods
 
 
 @pytest.fixture(autouse=True)
+def _no_real_ai_keys(monkeypatch):
+    """Tests never call a real AI service, even when the machine's backend/.env has a key."""
+    from app.core.config import get_settings
+    s = get_settings()
+    for name, value in (("gemini_api_key", None), ("anthropic_api_key", None), ("ai_provider", "auto"), ("assistant_enabled", True)):
+        monkeypatch.setattr(s, name, value)
+
+
+@pytest.fixture(autouse=True)
 def _reset_rate_limits():
     from app.core import ratelimit
     from app.modules.assistant.router import daily

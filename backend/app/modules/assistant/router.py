@@ -1,6 +1,6 @@
 """AI assistant: answers questions about the user's own training and nutrition, grounded in their synced data.
 
-Off until the server has an Anthropic API key. The client must send `consent: true`, given on the device after it
+Off until the server has a Gemini or Anthropic API key. The client must send `consent: true`, given on the device after it
 explained what is sent. Conversations aren't stored on the server.
 """
 
@@ -16,7 +16,7 @@ from app.core.database import get_db
 from app.core.usage import DailyCounter
 from app.modules.assistant.context import build_context
 from app.modules.assistant.prompt import SYSTEM_PROMPT, data_block
-from app.modules.assistant.provider import AssistantProvider, AssistantUnavailable, get_provider
+from app.modules.assistant.provider import VENDOR_NAMES, AssistantProvider, AssistantUnavailable, get_provider
 from app.modules.users.deps import current_user
 from app.modules.users.models import User
 
@@ -60,6 +60,7 @@ def _remaining(user_id: str, day: str) -> int | None:
 def status(user: User = Depends(current_user), provider: AssistantProvider | None = Depends(get_provider)):
     day = _today().date().isoformat()
     return {"enabled": provider is not None, "model": provider.model if provider else None,
+            "provider": provider.vendor if provider else None,
             "daily_limit": get_settings().assistant_daily_limit or None, "remaining_today": _remaining(user.id, day)}
 
 
@@ -69,7 +70,7 @@ def chat(body: ChatRequest, user: User = Depends(current_user), db: Session = De
     if provider is None:
         raise HTTPException(503, "The assistant isn't set up on this server yet.")
     if not body.consent:
-        raise HTTPException(400, "Turn on the assistant on this device first. It sends your logged data to Anthropic to answer.")
+        raise HTTPException(400, f"Turn on the assistant on this device first. It sends your logged data to {VENDOR_NAMES[provider.vendor]} to answer.")
     turns = body.messages
     if turns[0].role != "user" or turns[-1].role != "user" or any(a.role == b.role for a, b in zip(turns, turns[1:])):
         raise HTTPException(422, "Messages must alternate, starting and ending with the user.")

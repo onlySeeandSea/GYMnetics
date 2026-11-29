@@ -17,13 +17,13 @@ boundaries. Microservices are deliberately avoided until a concrete need appears
 ┌──────────────────────── backend (FastAPI) ───────────────────────────────────┐
 │ app/core          settings (env vars), DB engine/session                     │
 │ app/modules/users       identity (dev header), export/delete account         │
-│ app/modules/assistant   Claude assistant: data summary, prompt, provider     │
+│ app/modules/assistant   AI assistant: data summary, prompt, Gemini/Claude    │
 │ app/modules/body        BMR/TDEE/macro engine + /body/targets                 │
 │ app/modules/nutrition   food catalogue + cache, logs, nutrient engine,        │
 │                         USDA/OFF adapters (external/), barcode, FNRI import   │
 │ app/modules/workouts    sessions, volume/e1RM                                 │
 │ app/modules/personalization  engine, preferences, events, feedback, patterns │
-│ app/modules/scanner     food photo recognition (Claude, or none without key)  │
+│ app/modules/scanner     food photo recognition (Gemini/Claude, or none)       │
 │ alembic/          migrations                                                 │
 └──────────────────────────────────────────────────────────────────────────────┘
                  │ SQLAlchemy

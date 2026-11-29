@@ -5,8 +5,8 @@
  * contain). The recognizer returns names and estimated grams only; the user matches each to a food record and
  * confirms the portion, and nutrient values come from that record.
  *
- * The backend uses Claude when the server has an Anthropic API key (sign-in and per-device consent required), and
- * otherwise says honestly that no model is connected.
+ * The backend uses Google Gemini or Claude when the server has an API key for one (sign-in and per-device consent
+ * required), and otherwise says honestly that no model is connected.
  */
 
 import { ApiError, BASE } from './api'
@@ -32,6 +32,8 @@ export interface RecognitionResult {
 export interface ScannerStatus {
   modelConnected: boolean
   modelName: string | null
+  /** "google" | "anthropic" | null: who receives the photo. */
+  provider: string | null
   requiresSignIn: boolean
   dailyLimit: number | null
   remainingToday: number | null
@@ -48,7 +50,7 @@ export async function scannerStatus(token?: string | null): Promise<ScannerStatu
   const res = await fetch(`${BASE}/scanner/status`, { headers: auth(token) })
   if (!res.ok) await fail(res)
   const j = await res.json()
-  return { modelConnected: j.model_connected, modelName: j.model_name, requiresSignIn: j.requires_sign_in, dailyLimit: j.daily_limit, remainingToday: j.remaining_today }
+  return { modelConnected: j.model_connected, modelName: j.model_name, provider: j.provider ?? null, requiresSignIn: j.requires_sign_in, dailyLimit: j.daily_limit, remainingToday: j.remaining_today }
 }
 
 /** Send a photo for recognition. Downscaled to 1280 px JPEG first: smaller upload, lower cost, no location data. */

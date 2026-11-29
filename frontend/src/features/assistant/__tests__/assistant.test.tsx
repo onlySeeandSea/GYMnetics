@@ -23,7 +23,7 @@ describe('assistant page', () => {
   beforeEach(() => {
     localStorage.clear(); useApp.getState().resetAll(); useApp.getState().setAuth(null)
     status.mockReset(); chat.mockReset(); sync.mockClear()
-    status.mockResolvedValue({ enabled: true, model: 'claude-opus-5-5', daily_limit: 30, remaining_today: 30 })
+    status.mockResolvedValue({ enabled: true, model: 'claude-opus-5-5', provider: 'anthropic', daily_limit: 30, remaining_today: 30 })
   })
 
   it('needs an account', () => {
@@ -46,12 +46,12 @@ describe('assistant page', () => {
     expect(screen.getByText(/Not sent: your name, email, progress photos/)).toBeInTheDocument()
     expect(chat).not.toHaveBeenCalled()
     await userEvent.click(screen.getByRole('button', { name: /Turn on the assistant/ }))
-    expect(useApp.getState().assistantConsent).toBe(true)
+    expect(useApp.getState().assistantConsent).toBe('anthropic')
     expect(screen.getByLabelText('Your question')).toBeInTheDocument()
   })
 
   it('syncs first, then shows the labelled answer and what it was based on', async () => {
-    signIn(); useApp.getState().setAssistantConsent(true)
+    signIn(); useApp.getState().setAssistantConsent('anthropic')
     chat.mockResolvedValue({ reply: 'You averaged 92 g protein.', refused: false, model: 'claude-opus-5-5', data_used: ['food logs (last 7 days, daily totals)'], remaining_today: 29 })
     page()
     await userEvent.type(await screen.findByLabelText('Your question'), 'How is my protein?{Enter}')
@@ -64,13 +64,24 @@ describe('assistant page', () => {
   })
 
   it('puts the question back and explains when it fails', async () => {
-    signIn(); useApp.getState().setAssistantConsent(true)
+    signIn(); useApp.getState().setAssistantConsent('anthropic')
     chat.mockRejectedValue(new ApiError(429, "You've used today's assistant messages."))
     page()
     await userEvent.type(await screen.findByLabelText('Your question'), 'Plan my week{Enter}')
     expect(await screen.findByText(/used today's assistant messages/)).toBeInTheDocument()
     expect(screen.getByLabelText('Your question')).toHaveValue('Plan my week')
     expect(screen.queryByRole('list', { name: 'Conversation' })?.textContent).toBe('')
+  })
+
+  it('names Google and warns about the free tier when the server runs Gemini, and asks again after a switch', async () => {
+    signIn(); useApp.getState().setAssistantConsent('anthropic')
+    status.mockResolvedValue({ enabled: true, model: 'gemini-3.5-flash', provider: 'google', daily_limit: 30, remaining_today: 30 })
+    page()
+    expect(await screen.findByText(/sends your question and a summary of your logs to/)).toHaveTextContent('Google')
+    expect(screen.getByText(/free tier, Google may use what's sent/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Gemini API terms/ })).toHaveAttribute('href', 'https://ai.google.dev/gemini-api/terms')
+    await userEvent.click(screen.getByRole('button', { name: /Turn on the assistant/ }))
+    expect(useApp.getState().assistantConsent).toBe('google')
   })
 
   it('sends at most 20 turns, starting with the user', () => {

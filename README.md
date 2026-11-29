@@ -87,7 +87,7 @@ it at your backend, are in [docs/ANDROID.md](docs/ANDROID.md).
 - [API documentation](docs/API_DOCUMENTATION.md)
 - [Development roadmap](docs/DEVELOPMENT_ROADMAP.md)
 - [Android app and installable web app](docs/ANDROID.md)
-- [AI assistant and food photos (Claude): setup, cost, data, safety](docs/AI_ASSISTANT.md)
+- [AI assistant and food photos (Gemini or Claude): setup, cost, data, safety](docs/AI_ASSISTANT.md)
 - [Decisions](docs/DECISIONS.md)
 - [Known limitations](docs/KNOWN_LIMITATIONS.md)
 - [Changelog](CHANGELOG.md)

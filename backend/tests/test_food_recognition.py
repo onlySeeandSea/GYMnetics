@@ -81,6 +81,7 @@ def test_parse_drops_empty_names_and_caps_items():
 
 class FakeRecognizer:
     model_name = "claude-opus-5-5"
+    vendor = "anthropic"
 
     def __init__(self, error=None):
         self.calls = 0
@@ -132,8 +133,55 @@ def test_failed_scans_do_not_count(client, monkeypatch):
 
 
 def test_without_a_key_nothing_is_sent_and_no_account_is_needed(client):
-    assert get_settings().anthropic_api_key is None
+    assert get_settings().anthropic_api_key is None and get_settings().gemini_api_key is None
     s = client.get("/api/scanner/status").json()
     assert s["model_connected"] is False and s["requires_sign_in"] is False
     r = post(client, user=None)
     assert r.status_code == 200 and r.json()["model_connected"] is False and r.json()["items"] == []
+
+
+# ---- Gemini recognizer against a stand-in SDK client ----
+
+def _gemini_recognizer(text=None, finish="STOP"):
+    from app.modules.assistant.provider import GeminiProvider
+    from app.modules.scanner.service import GeminiRecognizer
+    calls = []
+
+    def generate_content(**kw):
+        calls.append(kw)
+        parts = [SimpleNamespace(text=text, thought=None)] if text is not None else []
+        return SimpleNamespace(model_version="gemini-3.6-flash", prompt_feedback=None,
+                               candidates=[SimpleNamespace(finish_reason=SimpleNamespace(name=finish), content=SimpleNamespace(parts=parts))])
+
+    g = GeminiProvider(api_key="gm-test", model="gemini-3.5-flash", effort="medium", timeout=5,
+                       client=SimpleNamespace(models=SimpleNamespace(generate_content=generate_content)))
+    return GeminiRecognizer(g), calls
+
+
+def test_gemini_recognizer_sends_the_image_with_a_names_only_schema():
+    rec, calls = _gemini_recognizer(json.dumps(MEAL))
+    out = rec.recognize(JPEG, "image/jpeg")
+    kw = calls[0]
+    image = kw["contents"][0]
+    assert image.inline_data.mime_type == "image/jpeg" and image.inline_data.data == JPEG
+    cfg = kw["config"]
+    assert cfg.response_mime_type == "application/json" and "Never give calories or nutrients" in cfg.system_instruction
+    assert "additionalProperties" not in json.dumps(cfg.response_json_schema)
+    assert cfg.thinking_config.thinking_level.name == "LOW"  # scanner_effort low
+    assert out.is_food and out.model_name == "gemini-3.6-flash" and out.items[1].estimated_grams == 2000
+
+
+def test_gemini_recognizer_blocked_and_broken_output():
+    rec, _ = _gemini_recognizer(None, finish="IMAGE_SAFETY")
+    assert "couldn't be analysed" in rec.recognize(JPEG, "image/jpeg").message
+    rec, _ = _gemini_recognizer('{"is_food": tr', finish="MAX_TOKENS")
+    with pytest.raises(AssistantUnavailable):
+        rec.recognize(JPEG, "image/jpeg")
+
+
+def test_scanner_status_and_consent_name_the_provider(client, monkeypatch):
+    monkeypatch.setattr(get_settings(), "gemini_api_key", "gm-test")
+    s = client.get("/api/scanner/status").json()
+    assert s["model_connected"] and s["provider"] == "google" and s["model_name"] == "gemini-3.5-flash"
+    r = post(client, consent=False)
+    assert r.status_code == 400 and "Google" in r.json()["detail"]

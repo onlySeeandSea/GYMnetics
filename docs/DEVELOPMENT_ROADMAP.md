@@ -9,10 +9,10 @@ Legend: ✅ done · 🟡 partial · ⏳ planned
 | M2 | Backend integration: auth, user profiles, wire screens to API, offline cache | ✅ accounts + offline-first sync + security (rate limits, password change, sign out other devices) |
 | M3 | BMR/TDEE engine and comprehensive nutrition logging | 🟡 engine done (both layers); logging done locally |
 | M4 | Food databases (USDA FDC, Open Food Facts, FNRI Filipino), barcode, recipes server-side | ✅ USDA + OFF search, barcode lookup, cache, FNRI importer (data entry pending) |
-| M5 | AI food recognition and scanning (model, evaluation, portion estimation research) | 🟡 Claude recognition + matching + confirm flow; accuracy evaluation pending |
+| M5 | AI food recognition and scanning (model, evaluation, portion estimation research) | 🟡 Gemini/Claude recognition + matching + confirm flow; accuracy evaluation pending |
 | M6 | Workout builder, hypertrophy/strength/calisthenics progression | ✅ routines, progression, PRs, weekly sets per muscle, stall detection |
 | M7 | Hydration, supplements, habits and notifications | ✅ tracking + smart reminders (Android local notifications, web while open) |
-| M8 | Progress analytics and AI assistant | ✅ analytics + Claude assistant (needs an API key on the server) |
+| M8 | Progress analytics and AI assistant | ✅ analytics + assistant on Gemini or Claude (needs an API key on the server) |
 | M9 | PWA and Android APK (Capacitor) | ✅ offline PWA + Android project (APK built in Android Studio) |
 | P4 | Adaptive personalization | 🟡 initial stage done; next stage done except the context-aware assistant (needs an AI provider) |
 
@@ -49,6 +49,6 @@ Legend: ✅ done · 🟡 partial · ⏳ planned
 
 ## Recommended next steps
 
-The app is free and the AI features are off (D46). Next: build and test the Android APK on a device (needs Android
-Studio on your computer), more UI/UX work, and deployment to free hosting if you want the website public. If AI is
-turned on later, measure it first with real questions and weighed meals.
+The app is free, with AI on Gemini's free tier when the server has a key (D47). Next: measure answer quality and photo
+accuracy with real questions and weighed meals, build and test the Android APK on a device (needs Android Studio on
+your computer), more UI/UX work, and deployment to free hosting if you want the website public.

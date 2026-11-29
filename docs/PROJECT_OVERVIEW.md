@@ -46,11 +46,11 @@ their bodies, what they eat, how they train and how they progress.
 | Progress: weight with trend line, measurements, training volume, nutrition consistency | Done |
 | Personalization (initial stage + parts of next stage) | Done (rule-based) |
 | Backend API: body, foods, food logs, workouts, personalization, scanner boundary, export/delete | Done |
-| AI assistant on Claude, grounded in the user's synced data (needs a server API key) | Done |
+| AI assistant on Gemini or Claude, grounded in the user's synced data (needs a server API key) | Done |
 | Backup file download and restore (merge, newer copy wins), also from first-time setup | Done |
 | Accounts and offline-first sync across devices | Done |
 | External food databases (USDA, Open Food Facts), barcode lookup, FNRI importer | Done (FNRI data entry pending) |
 | Installable PWA with offline support; Android project (Capacitor) | Done (APK built in Android Studio) |
 | Smart reminders (meals, water, supplements, workouts) | Done |
 | Sleep tracking; private on-device progress photos | Done |
-| Food photo recognition on Claude: names and estimated grams, matched to food records, confirmed by the user | Done (accuracy not yet measured) |
+| Food photo recognition on Gemini or Claude: names and estimated grams, matched to food records, confirmed by the user | Done (accuracy not yet measured) |

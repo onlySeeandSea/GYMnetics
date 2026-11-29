@@ -5,7 +5,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
 from app.core.config import get_settings
 from app.core.usage import DailyCounter
-from app.modules.assistant.provider import AssistantUnavailable
+from app.modules.assistant.provider import VENDOR_NAMES, AssistantUnavailable
 from app.modules.scanner.service import FoodRecognizer, NoModelRecognizer, get_recognizer
 from app.modules.users.deps import optional_user
 from app.modules.users.models import User
@@ -27,7 +27,8 @@ def _remaining(user: User | None) -> int | None:
 @router.get("/status", summary="Whether photo recognition is connected, and how many photos are left today")
 def status(user: User | None = Depends(optional_user), recognizer: FoodRecognizer = Depends(get_recognizer)):
     connected = not isinstance(recognizer, NoModelRecognizer)
-    return {"model_connected": connected, "model_name": recognizer.model_name, "requires_sign_in": connected,
+    return {"model_connected": connected, "model_name": recognizer.model_name,
+            "provider": getattr(recognizer, "vendor", None), "requires_sign_in": connected,
             "daily_limit": get_settings().scanner_daily_limit or None, "remaining_today": _remaining(user)}
 
 
@@ -42,11 +43,12 @@ async def recognize(image: UploadFile = File(...), consent: bool = Form(False), 
     if isinstance(recognizer, NoModelRecognizer):
         return asdict(recognizer.recognize(data, image.content_type or ""))
 
-    # A connected model is a paid, third-party service: account, consent and a daily limit.
+    # A connected model is a third-party service (paid, or a free tier that may use the data): account, consent and a daily limit.
     if user is None:
         raise HTTPException(401, "Sign in to use photo recognition.")
     if not consent:
-        raise HTTPException(400, "Allow photo recognition on this device first. The photo is sent to Anthropic to identify the foods.")
+        vendor = VENDOR_NAMES.get(getattr(recognizer, "vendor", ""), "the AI service")
+        raise HTTPException(400, f"Allow photo recognition on this device first. The photo is sent to {vendor} to identify the foods.")
     day = _day()
     if not daily.take(user.id, day, get_settings().scanner_daily_limit):
         raise HTTPException(429, "You've used today's photo scans. They reset at 8 AM Philippine time (midnight UTC).")
