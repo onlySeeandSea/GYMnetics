@@ -10,7 +10,11 @@
 - Account extras: email verification, password reset, refresh tokens/session revocation, login rate limiting. The access token lives in local storage (fine for the PWA/Android app; move to secure storage via Capacitor later).
 - Sync is last-write-wins per record; simultaneous edits of the same record on two devices keep the later one. Behaviour events learned on one device aren't copied to others (the server rebuilds its own from synced logs).
 - Recipe sharing between users.
-- USDA FDC, Open Food Facts and Filipino database adapters (interfaces only); barcode scanning.
+- **Filipino food data.** The FNRI importer is ready, but no FNRI rows are included: someone needs to transcribe them from the official tables (`backend/data/fnri_template.csv`).
+- USDA search covers Foundation, SR Legacy and Survey (FNDDS) foods; USDA branded foods aren't searched (Open Food Facts covers packaged foods). USDA needs a free API key on the server; without it the app shows "isn't set up".
+- Barcode reading from photos uses the browser's BarcodeDetector (Chrome on Android, not Safari/Firefox); typing the digits works everywhere. No live camera barcode scanner yet.
+- Open Food Facts data is crowd-sourced and its search is rate-limited (about 10 searches a minute per server).
+- External food data was verified against mocked API responses that follow each API's documented format; live calls weren't possible from the build environment.
 - Philippine PDRI reference values (US IOM DRIs used meanwhile); age/pregnancy-specific references.
 - AI fitness and nutrition assistant.
 - Push notifications / reminders delivery (preferences are saved), sleep tracking.

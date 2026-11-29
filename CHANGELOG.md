@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 — 2026-11-29 — Milestone 4: real food databases
+
+### Added
+- USDA FoodData Central search (Foundation, SR Legacy, FNDDS) and Open Food Facts search and barcode lookup, through the backend. Nutrients are mapped by USDA nutrient number / OFF key with g/mg/µg conversion; IU and kJ values are never mixed in; unknown stays unknown.
+- `GET /foods/search` (all sources at once with per-source status) and `GET /foods/barcode/{code}` (GTIN check-digit validation, 30-day cache, stale fallback when the source is down). Fetched foods are cached in `food_items` with source, reference and retrieval time (migration `b8ff3f9aee92`).
+- FNRI Philippine Food Composition Table importer: validated CSV import with edition, transcriber and date; dry run by default. No FNRI values are shipped.
+- App: "Search USDA & Open Food Facts" in food search, a Barcode tab (type digits, or read from a photo where the browser supports it), USDA / FNRI / Open Food Facts badges, warnings for crowd-sourced data, missing allergen info and missing calories. Foods logged from a database are kept in My foods and sync.
+- Safety: foods without allergen or diet information are no longer recommended to users with allergies or diet restrictions; Open Food Facts traces count as allergens.
+- Tests: frontend 66, backend 69, E2E food-database journey against the real backend with mock APIs.
+
 ## 0.2.0 — 2026-11-29 — Milestone 2: accounts and offline-first sync
 
 ### Added

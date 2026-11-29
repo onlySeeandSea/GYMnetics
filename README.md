@@ -47,6 +47,12 @@ uvicorn app.main:app --reload        # http://localhost:8000/docs
 
 The Vite dev server proxies `/api` to `http://localhost:8000`. Open the app, then **Account & sync** to create an account; everything on the device uploads and stays in sync.
 
+**Food databases (optional, free).** Searching USDA FoodData Central needs a free key from
+https://api.data.gov/signup/ in `GYMNETICS_USDA_API_KEY`. Open Food Facts (packaged foods, barcodes) needs no key.
+Filipino foods from the FNRI tables are added with the validating importer:
+`python -m app.modules.nutrition.fct_import data/fnri_foods.csv` (dry run), then `--commit`. Start from
+`backend/data/fnri_template.csv`.
+
 For a deployed backend (or the future Android build) set `VITE_API_URL=https://your-host/api` when building the frontend, and set `GYMNETICS_ENVIRONMENT=production` plus a random `GYMNETICS_JWT_SECRET` on the server.
 
 To use PostgreSQL: `docker compose up -d db`, set `GYMNETICS_DATABASE_URL=postgresql+psycopg://gymnetics:change-me@localhost:5432/gymnetics` in `backend/.env`, then `alembic upgrade head`.
@@ -57,6 +63,7 @@ To use PostgreSQL: `docker compose up -d db`, set `GYMNETICS_DATABASE_URL=postgr
 cd frontend && npm test                 # Vitest: calculations, personalization, onboarding UI
 cd backend  && pytest                   # Pytest: calculations, API, per-user isolation, personalization rules
 cd frontend && npx playwright test      # E2E incl. two-device sync (needs backend + dev server + `npx playwright install chromium`)
+# The food-database E2E needs the mock APIs: node e2e/support/mock-food-apis.mjs, and the backend started with the env vars in that file
 ```
 
 ### Production build

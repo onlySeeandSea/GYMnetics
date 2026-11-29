@@ -3,6 +3,7 @@
  * Base URL: VITE_API_URL (e.g. https://api.example.com/api for the Android build), else same-origin /api.
  */
 
+import type { BarcodeResponse, FoodSearchResponse } from './foodCatalog'
 import type { SyncRequest, SyncResponse } from './syncEngine'
 
 const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api'
@@ -52,5 +53,6 @@ export const api = {
   sync: (token: string, body: SyncRequest) => request<SyncResponse>('/sync', { method: 'POST', body: JSON.stringify(body), token }),
   deleteAccount: (token: string) => request<void>('/me', { method: 'DELETE', token }),
   bodyTargets: (profile: unknown) => request('/body/targets', { method: 'POST', body: JSON.stringify(profile) }),
-  searchFoods: (q: string) => request(`/foods?q=${encodeURIComponent(q)}`),
+  foodSearch: (q: string, sources: string) => request<FoodSearchResponse>(`/foods/search?q=${encodeURIComponent(q)}&sources=${encodeURIComponent(sources)}`),
+  foodBarcode: (code: string) => request<BarcodeResponse>(`/foods/barcode/${encodeURIComponent(code)}`),
 }

@@ -29,9 +29,17 @@ export interface BodyProfile {
 /** Where a record's values came from. Never blur these together in the UI. */
 export type DataOrigin = 'illustrative' | 'database' | 'user' | 'estimate' | 'demo'
 
+/** External database a record came from, when origin is 'database'. */
+export type FoodProvider = 'usda_fdc' | 'open_food_facts' | 'fnri'
+
 export interface SourceInfo {
   origin: DataOrigin
   label: string
+  provider?: FoodProvider
+  /** Record id in the provider, e.g. "fdc:171705" or "off:4800016644108". */
+  ref?: string
+  /** ISO time the record was fetched from the provider. */
+  retrievedAt?: string
   /** ISO date the record was last verified against its source, or null when never verified. */
   verifiedAt: string | null
 }

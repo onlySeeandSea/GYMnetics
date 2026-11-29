@@ -18,7 +18,8 @@ boundaries. Microservices are deliberately avoided until a concrete need appears
 │ app/core          settings (env vars), DB engine/session                     │
 │ app/modules/users       identity (dev header), export/delete account         │
 │ app/modules/body        BMR/TDEE/macro engine + /body/targets                 │
-│ app/modules/nutrition   food catalogue, logs, nutrient engine, DB adapters    │
+│ app/modules/nutrition   food catalogue + cache, logs, nutrient engine,        │
+│                         USDA/OFF adapters (external/), barcode, FNRI import   │
 │ app/modules/workouts    sessions, volume/e1RM                                 │
 │ app/modules/personalization  engine, preferences, events, feedback, patterns │
 │ app/modules/scanner     recognizer interface (no model yet)                   │

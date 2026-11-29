@@ -14,6 +14,8 @@ In development and tests an `X-User-Id` header is also accepted; it is disabled 
 | POST | `/sync` | Offline-first sync. Body `{since, changes: {collection: [record]}, deletes: [{collection, id, deletedAt}]}`. Response `{server_time, changes, deletes, rejected}`. Collections: `foodLogs, workouts, weights, measurements, waterLogs, supplements, supplementLogs, recipes, customRoutines, customFoods, profile (id "profile"), settings (ids "personalization", "app")`. Records need `id` and `updatedAt`; invalid or demo records are listed in `rejected`. Max 5000 records per request |
 | POST | `/body/targets` | BMR (Mifflin-St Jeor), TDEE, calorie target/delta, protein/carbs/fat/fiber. Validates ranges (422 on bad input) |
 | GET | `/foods?q=&limit=` | Search the shared catalogue (name or local name). Includes source attribution and `last_verified_at` |
+| GET | `/foods/search?q=&sources=&limit=` | Search the local catalogue and external databases together. `sources` is a comma list of `local`, `usda_fdc`, `open_food_facts` (default all). Response `{query, results: [food], sources: [{source, status, count, message}]}`; `status` is `ok`, `not_configured` (e.g. no USDA key), `unavailable` (timeout, rate limit, outage), `disabled` or `skipped` (query under 2 letters). One failing source never fails the request. Every external result is cached in `food_items` |
+| GET | `/foods/barcode/{code}` | EAN-8/UPC-A/EAN-13/GTIN-14 lookup (check digit validated, 400 otherwise). Cached copy first (external copies refreshed after 30 days), else Open Food Facts. `{barcode, food, cached, stale, source_status}`. 404 when no product exists; 503 when the database can't be reached and nothing is cached; an old copy is returned with `stale: true` when the source is down |
 | GET | `/foods/{id}` | One food record |
 | POST | `/food-logs` | Log `{food_id, grams (0–3000], meal, log_date}`; stores a nutrient snapshot; records a behaviour event if personalization is on |
 | GET | `/food-logs?log_date=` | The caller's logs for a date |
@@ -34,3 +36,21 @@ In development and tests an `X-User-Id` header is also accepted; it is disabled 
 | POST | `/scanner/recognize` | Multipart `image` (≤ 15 MB). Returns `{model_connected: false, candidates: []}` until a model is connected |
 | GET | `/me/export` | All of the caller's data as JSON |
 | DELETE | `/me` | Delete the account and all associated data |
+
+## Food records
+
+Every food carries `source` (`illustrative`, `usda_fdc`, `open_food_facts`, `fnri`), `source_ref` (`fdc:<id>`,
+`off:<barcode>`, `fnri:<id>`), a human-readable `source_label`, `last_verified_at` (set only for records a person
+checked, i.e. FNRI imports) and `retrieved_at` (when an external record was fetched). Nutrients are per 100 g; `null`
+means the source does not report it. Tags with special meaning:
+
+| Tag | Meaning |
+|---|---|
+| `allergens_not_provided` | The source gives no allergen information. The app warns and won't recommend the food to users with allergies |
+| `diet_unknown` | The source doesn't say whether the food fits vegetarian, no-pork and similar rules. Not recommended to users with restrictions |
+| `may_contain_traces` | Open Food Facts lists traces; they are included in `allergens` |
+| `incomplete_nutrition` | No calorie value in the source |
+
+Unit handling: USDA values are matched on nutrient numbers and converted between g/mg/µg; IU and kJ rows are never
+mixed in. Open Food Facts `_100g` values are grams and are converted to mg/µg; sodium falls back to salt ÷ 2.5.
+Folate is reported as DFE only when the source allows it (never from Open Food Facts labels).

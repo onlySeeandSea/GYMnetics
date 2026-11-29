@@ -5,6 +5,7 @@ import { recognizer, type RecognitionResult } from '@/services/foodRecognition'
 import { useApp, type Meal } from '@/store/useApp'
 import { Badge, Button, Card, CardBody, CardHeader, Input, Notice, PageHeader } from '@/components/ui'
 import { cn } from '@/lib/utils'
+import { allFoods } from '@/store/selectors'
 import { defaultMeal, FoodSearchList, MEALS, NutrientBreakdown, SourceBadge } from '../nutrition/components'
 
 interface ScanItem {
@@ -22,6 +23,8 @@ function portionGrams(food: Food, p: ScanItem['portion']): number {
 
 export function ScannerPage() {
   const logFood = useApp((s) => s.logFood)
+  const rememberFood = useApp((s) => s.rememberFood)
+  const customFoods = useApp((s) => s.customFoods)
   const [step, setStep] = useState(0)
   const [image, setImage] = useState<string | null>(null)
   const [blob, setBlob] = useState<Blob | null>(null)
@@ -87,6 +90,8 @@ export function ScannerPage() {
   const totalValues = Object.fromEntries(Object.entries(totals).map(([k, v]) => [k, v.knownCount === 0 ? null : v.value]))
 
   const logAll = () => {
+    const known = new Set(allFoods({ customFoods }).map((f) => f.id))
+    for (const i of items) if (i.food.source.origin === 'database' && !known.has(i.food.id)) rememberFood(i.food)
     for (const i of items) logFood({ meal, foodId: i.food.id, foodName: i.food.name, servingLabel: `${i.grams} g (estimated portion)`, grams: i.grams, nutrients: scaleNutrients(i.food.per100g, i.grams), sourceLabel: i.food.source.label, viaScanner: true })
     setDone(true)
   }

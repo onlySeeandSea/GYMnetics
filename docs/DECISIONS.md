@@ -32,4 +32,9 @@
 - **D18 Last-write-wins by client `updatedAt`, pull by server `synced_at`.** Simple and predictable for single-user data; stale writes get the server copy back. Field-level merging can come later if needed.
 - **D19 Stdlib scrypt + PyJWT (HS256).** No native build dependencies (works on Windows without compilers). Production refuses to start without a strong secret and disables the dev header.
 - **D20 Migration 2 recreates food_logs/workout_sessions** rather than converting integer ids, because no production data existed.
-- **D14 No paid services.** USDA FDC (free API key) and Open Food Facts adapters are interfaces only; nothing calls external APIs yet.
+- **D14 No paid services.** USDA FoodData Central (free key) and Open Food Facts (free, no key) are the only external services. Both can be turned off with `GYMNETICS_EXTERNAL_FOODS_ENABLED=false`.
+- **D21 External foods go through the backend, not the browser.** Keeps the USDA key off devices, gives one place for unit mapping and caching, and lets `/food-logs` reference fetched foods. The app stays offline-first: foods you log from a database are saved to My foods and sync like custom foods.
+- **D22 Cache external records in `food_items`.** Searches keep working while a source is down; barcode lookups refresh after 30 days and fall back to a stale copy (flagged) when the source is unreachable.
+- **D23 Conservative safety for records that don't state allergens or diet.** USDA has no allergen data and neither source classifies diets, so such foods are tagged and excluded from recommendations for users with allergies or restrictions. Open Food Facts traces count as allergens.
+- **D24 No FNRI values shipped.** The FNRI tables couldn't be accessed or verified from this environment, and inventing values would break the "never fabricate" rule. Instead there is a validated CSV importer that requires the FCT edition, the person who transcribed each row and the date.
+- **D25 Open Food Facts is labelled crowd-sourced and unverified** everywhere it appears, with a prompt to check the package label.

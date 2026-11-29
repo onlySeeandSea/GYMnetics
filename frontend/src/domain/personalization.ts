@@ -1,5 +1,5 @@
 import type { Food, NutrientValues } from './nutrients'
-import { scaleNutrients } from './nutrients'
+import { scaleNutrients, TAG_ALLERGENS_NOT_PROVIDED, TAG_DIET_UNKNOWN } from './nutrients'
 import type { TrainingMode } from './workout'
 
 /**
@@ -191,6 +191,9 @@ const RESTRICTION_EXCLUDES: Record<string, (f: Food) => boolean> = {
 /** Safety filter: explicit allergies and restrictions. Applies regardless of personalization state. */
 export function isSafeFor(food: Food, profile: Pick<PersonalizationProfile, 'allergies' | 'restrictions'>): boolean {
   if (food.allergens.some((a) => profile.allergies.includes(a))) return false
+  // A record that doesn't say what it contains can't be shown as safe to someone with an allergy or a diet rule.
+  if (profile.allergies.length > 0 && food.tags.includes(TAG_ALLERGENS_NOT_PROVIDED)) return false
+  if (profile.restrictions.length > 0 && food.tags.includes(TAG_DIET_UNKNOWN)) return false
   for (const r of profile.restrictions) if (RESTRICTION_EXCLUDES[r]?.(food)) return false
   return true
 }

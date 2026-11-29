@@ -134,7 +134,7 @@ export function RecipeBuilder({ date }: { date: string }) {
             })}
           </div>
         )}
-        <Notice tone="info">Sharing recipes with other users needs accounts (Milestone 2).</Notice>
+        <Notice tone="info">Recipes sync to your other devices when you are signed in. Sharing recipes with other people is planned.</Notice>
       </CardBody>
     </Card>
   )

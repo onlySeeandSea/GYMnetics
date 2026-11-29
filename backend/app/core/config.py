@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_prefix="GYMNETICS_", extra="ignore")
 
     app_name: str = "GYMnetics API"
-    version: str = "0.2.0"
+    version: str = "0.3.0"
     # SQLite for local prototyping; set GYMNETICS_DATABASE_URL to a PostgreSQL URL in production,
     # e.g. postgresql+psycopg://gymnetics:<password>@localhost:5432/gymnetics
     database_url: str = "sqlite:///./gymnetics.db"
@@ -22,6 +22,16 @@ class Settings(BaseSettings):
     access_token_minutes: int = 60 * 24 * 14
     # Largest sync push accepted in one request.
     sync_max_records: int = 5000
+    # External food databases (both free). USDA FoodData Central needs a free key from https://api.data.gov/signup/.
+    external_foods_enabled: bool = True
+    usda_api_key: str | None = None
+    usda_base_url: str = "https://api.nal.usda.gov/fdc/v1"
+    off_base_url: str = "https://world.openfoodfacts.org"
+    # Open Food Facts asks clients to identify themselves. Add a contact URL for your deployment if you have one.
+    off_user_agent: str = "GYMnetics/0.3 (self-hosted nutrition tracker)"
+    external_timeout_seconds: float = 8.0
+    # Cached database foods older than this are fetched again on barcode lookup.
+    external_cache_days: int = 30
 
     @property
     def dev_header_enabled(self) -> bool:

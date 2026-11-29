@@ -116,8 +116,17 @@ export interface Food {
   tags: string[]
   costTier: 'low' | 'medium' | 'high'
   custom?: boolean
+  barcode?: string
   updatedAt?: string
 }
+
+export const FOOD_CATEGORIES: Food['category'][] = ['grain', 'protein', 'vegetable', 'fruit', 'legume', 'dairy', 'dish', 'snack', 'fat', 'beverage']
+
+/** Tags set by the backend on database foods (see backend nutrition/external/common.py). */
+export const TAG_ALLERGENS_NOT_PROVIDED = 'allergens_not_provided'
+export const TAG_DIET_UNKNOWN = 'diet_unknown'
+export const TAG_INCOMPLETE = 'incomplete_nutrition'
+export const TAG_MAY_CONTAIN = 'may_contain_traces'
 
 /** Scale per-100 g values to an amount in grams, preserving unknowns as null. */
 export function scaleNutrients(per100g: NutrientValues, grams: number): NutrientValues {
