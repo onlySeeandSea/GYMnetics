@@ -16,7 +16,7 @@
 - Open Food Facts data is crowd-sourced and its search is rate-limited (about 10 searches a minute per server).
 - External food data was verified against mocked API responses that follow each API's documented format; live calls weren't possible from the build environment.
 - Philippine PDRI reference values (US IOM DRIs used meanwhile); age/pregnancy-specific references.
-- AI fitness and nutrition assistant.
+- AI assistant answer quality not yet measured with an eval set, and not yet run against the live API from the build environment (see docs/AI_ASSISTANT.md).
 - Exercise video demonstrations.
 - Progress photos are not in backups or sync: losing or resetting the device loses them. Backups are plain, unencrypted JSON, so keep the file somewhere private. Sleep is entered by hand (no wearable import).
 - **No APK built yet.** The Android project is generated and configured, but the build environment had no Android SDK, so it hasn't been compiled or run on a device. Build it in Android Studio (docs/ANDROID.md) and report anything odd, especially camera access and the status-bar area.

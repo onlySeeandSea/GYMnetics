@@ -36,6 +36,7 @@ const ProgressPage = page(() => import('@/features/progress/ProgressPage'), 'Pro
 const SleepPage = page(() => import('@/features/sleep/SleepPage'), 'SleepPage')
 const PersonalizationPage = page(() => import('@/features/personalization/PersonalizationPage'), 'PersonalizationPage')
 const AccountPage = page(() => import('@/features/account/AccountPages'), 'AccountPage')
+const AssistantPage = page(() => import('@/features/assistant/AssistantPage'), 'AssistantPage')
 const SignInPage = page(() => import('@/features/account/AccountPages'), 'SignInPage')
 
 function RequireProfile({ children }: { children: React.ReactNode }) {
@@ -64,6 +65,7 @@ export function App() {
           <Route path="hydration" element={<HydrationPage />} />
           <Route path="progress" element={<ProgressPage />} />
           <Route path="sleep" element={<SleepPage />} />
+          <Route path="assistant" element={<AssistantPage />} />
           <Route path="personalization" element={<PersonalizationPage />} />
           <Route path="account" element={<AccountPage />} />
         </Route>

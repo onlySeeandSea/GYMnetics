@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_prefix="GYMNETICS_", extra="ignore")
 
     app_name: str = "GYMnetics API"
-    version: str = "0.9.0"
+    version: str = "0.10.0"
     # SQLite for local prototyping; set GYMNETICS_DATABASE_URL to a PostgreSQL URL in production,
     # e.g. postgresql+psycopg://gymnetics:<password>@localhost:5432/gymnetics
     database_url: str = "sqlite:///./gymnetics.db"
@@ -36,6 +36,15 @@ class Settings(BaseSettings):
     external_timeout_seconds: float = 8.0
     # Cached database foods older than this are fetched again on barcode lookup.
     external_cache_days: int = 30
+
+    # AI assistant (Claude, paid per use). Off until GYMNETICS_ANTHROPIC_API_KEY is set; never uses other credentials.
+    assistant_enabled: bool = True
+    anthropic_api_key: str | None = None
+    assistant_model: str = "claude-opus-5-5"
+    assistant_effort: str = "medium"  # low | medium | high: lower is cheaper and faster
+    assistant_timeout_seconds: float = 60.0
+    # Messages per user per day (UTC), to keep the bill predictable. 0 = no limit.
+    assistant_daily_limit: int = 30
 
     @property
     def dev_header_enabled(self) -> bool:

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.10.0 — 2026-11-29 — AI assistant (Claude)
+
+### Added
+- Assistant page: ask about your training, eating and progress. Answers come from Claude (Anthropic API) and are based on your synced logs: profile and targets, daily food totals (7 days), workouts (4 weeks), weigh-ins, sleep, water, supplements, allergies and restrictions. Each answer is labelled as AI-generated, not medical advice, and lists the data it used.
+- Off until the server has `GYMNETICS_ANTHROPIC_API_KEY`; no other credentials are used. Per-device consent screen explaining what's sent to Anthropic (no name, email, photos or notes). Conversations aren't stored on the server.
+- Safety rules in the system prompt (no diagnosis, allergens and restrictions respected, calorie floors, disordered-eating care, no drug dosing); user-entered text is passed as data and can't break out of its block; refusals use Claude's server-side fallback and show a plain message.
+- Cost controls: daily message limit per user (default 30), model and effort settings, prompt caching. Failed calls don't use up messages.
+- `GET /api/assistant/status`, `POST /api/assistant/chat`. New guide: docs/AI_ASSISTANT.md.
+- Tests: backend 90 (grounding, user isolation, consent, limits, request shape, errors and refusals with a stand-in for the API), frontend 135, E2E for the not-set-up path. No paid calls were made.
+
 ## 0.9.0 — 2026-11-29 — Backup and restore
 
 ### Added

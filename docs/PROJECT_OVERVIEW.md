@@ -46,6 +46,7 @@ their bodies, what they eat, how they train and how they progress.
 | Progress: weight with trend line, measurements, training volume, nutrition consistency | Done |
 | Personalization (initial stage + parts of next stage) | Done (rule-based) |
 | Backend API: body, foods, food logs, workouts, personalization, scanner boundary, export/delete | Done |
+| AI assistant on Claude, grounded in the user's synced data (needs a server API key) | Done |
 | Backup file download and restore (merge, newer copy wins), also from first-time setup | Done |
 | Accounts and offline-first sync across devices | Done |
 | External food databases (USDA, Open Food Facts), barcode lookup, FNRI importer | Done (FNRI data entry pending) |

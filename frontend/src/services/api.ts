@@ -58,4 +58,11 @@ export const api = {
   bodyTargets: (profile: unknown) => request('/body/targets', { method: 'POST', body: JSON.stringify(profile) }),
   foodSearch: (q: string, sources: string) => request<FoodSearchResponse>(`/foods/search?q=${encodeURIComponent(q)}&sources=${encodeURIComponent(sources)}`),
   foodBarcode: (code: string) => request<BarcodeResponse>(`/foods/barcode/${encodeURIComponent(code)}`),
+  assistantStatus: (token: string) => request<AssistantStatus>('/assistant/status', { token }),
+  assistantChat: (token: string, messages: ChatTurn[]) =>
+    request<AssistantAnswer>('/assistant/chat', { method: 'POST', body: JSON.stringify({ messages, consent: true }), token }),
 }
+
+export interface ChatTurn { role: 'user' | 'assistant'; content: string }
+export interface AssistantStatus { enabled: boolean; model: string | null; daily_limit: number | null; remaining_today: number | null }
+export interface AssistantAnswer { reply: string; refused: boolean; model: string; data_used: string[]; remaining_today: number | null }

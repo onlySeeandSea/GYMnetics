@@ -12,7 +12,7 @@ Legend: ✅ done · 🟡 partial · ⏳ planned
 | M5 | AI food recognition and scanning (model, evaluation, portion estimation research) | 🟡 workflow + service interface |
 | M6 | Workout builder, hypertrophy/strength/calisthenics progression | ✅ routines, progression, PRs, weekly sets per muscle, stall detection |
 | M7 | Hydration, supplements, habits and notifications | ✅ tracking + smart reminders (Android local notifications, web while open) |
-| M8 | Progress analytics and AI assistant | 🟡 analytics done, assistant pending |
+| M8 | Progress analytics and AI assistant | ✅ analytics + Claude assistant (needs an API key on the server) |
 | M9 | PWA and Android APK (Capacitor) | ✅ offline PWA + Android project (APK built in Android Studio) |
 | P4 | Adaptive personalization | 🟡 initial stage done; next stage done except the context-aware assistant (needs an AI provider) |
 
@@ -47,8 +47,8 @@ Legend: ✅ done · 🟡 partial · ⏳ planned
 4. Opt-in per device with permission requested only on a button press; test reminder; upcoming list. ✅
 5. Tests: planning rules, delivery and deduplication, permission flow, fake-clock E2E. ✅
 
-## Recommended next milestone: decide on an AI provider
+## Recommended next milestone: food photo recognition with Claude
 
-The remaining big items (M8 AI assistant, M5 food recognition model, the "AI" in personalization) all need a model
-provider, which is a paid service and needs your approval first. Without that, the remaining non-AI work is UI/UX
-polish and building and testing the Android APK on a device.
+The provider is decided (Claude, D42). Next: M5 food recognition through the same backend and key, returning candidate
+foods from the catalogue with portion estimates the user confirms. After that: an eval set for assistant answers,
+UI/UX polish, and building the Android APK on a device.

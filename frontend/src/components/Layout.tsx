@@ -1,7 +1,7 @@
 import { Component, Suspense, useCallback, useEffect, useState, type ReactNode } from 'react'
 import { useBackHandler } from '@/native/backButton'
 import { NavLink, Outlet, useLocation } from 'react-router-dom'
-import { Activity, Apple, BedDouble, Camera, CircleUser, Dumbbell, Droplets, LayoutDashboard, LineChart, Menu, Moon, Pill, SlidersHorizontal, Sun, User, X } from 'lucide-react'
+import { Activity, Apple, BedDouble, Camera, CircleUser, Dumbbell, Droplets, LayoutDashboard, LineChart, Menu, Moon, Pill, SlidersHorizontal, Sparkles, Sun, User, X } from 'lucide-react'
 import { useApp } from '@/store/useApp'
 import { cn } from '@/lib/utils'
 import { Logo } from './Logo'
@@ -18,6 +18,7 @@ export const NAV = [
   { to: '/supplements', label: 'Supplements', icon: Pill },
   { to: '/hydration', label: 'Hydration', icon: Droplets },
   { to: '/sleep', label: 'Sleep', icon: BedDouble },
+  { to: '/assistant', label: 'Assistant', icon: Sparkles },
   { to: '/personalization', label: 'Personalization', icon: SlidersHorizontal },
   { to: '/account', label: 'Account & sync', icon: CircleUser },
 ]

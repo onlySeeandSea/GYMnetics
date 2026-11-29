@@ -7,6 +7,7 @@ from sqlalchemy import text
 from app.core.config import get_settings
 from app import models  # noqa: F401
 from app.core.database import SessionLocal
+from app.modules.assistant.router import router as assistant_router
 from app.modules.body.router import router as body_router
 from app.modules.nutrition.router import router as nutrition_router
 from app.modules.nutrition.seed import seed_foods
@@ -52,6 +53,6 @@ def health():
     return {"status": "ok", "database": db_status, "version": settings.version}
 
 
-for r in (auth_router, sync_router, body_router, nutrition_router, workouts_router, personalization_router, scanner_router, users_router):
+for r in (auth_router, sync_router, body_router, nutrition_router, workouts_router, personalization_router, scanner_router, users_router, assistant_router):
     api.include_router(r)
 app.include_router(api)

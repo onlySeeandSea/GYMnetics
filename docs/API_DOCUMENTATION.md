@@ -41,6 +41,8 @@ and older tokens get `401`.
 | GET | `/personalization/recommendations/foods?remaining_kcal=&remaining_protein=&remaining_fiber=&limit=` | Ranked foods with serving and human-readable reasons |
 | POST | `/personalization/feedback` | `{item_id, feedback, recommendation_id?}` → `{accepted}` (false when disabled) |
 | POST | `/scanner/recognize` | Multipart `image` (≤ 15 MB). Returns `{model_connected: false, candidates: []}` until a model is connected |
+| GET | `/assistant/status` | `{enabled, model, daily_limit, remaining_today}`. `enabled` is false until the server has an Anthropic API key |
+| POST | `/assistant/chat` | `{messages: [{role, content}], consent: true}` (1–20 turns alternating, starting and ending with `user`, ≤ 2000 characters each) → `{reply, refused, model, data_used, remaining_today}`. 503 when not set up, 400 without consent, 429 over the daily limit or when the provider is busy. Answers come from the caller's synced data; see docs/AI_ASSISTANT.md |
 | GET | `/me/export` | All of the caller's data as JSON |
 | DELETE | `/me` | Delete the account and all associated data |
 

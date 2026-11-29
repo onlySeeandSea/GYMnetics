@@ -17,6 +17,7 @@ boundaries. Microservices are deliberately avoided until a concrete need appears
 ┌──────────────────────── backend (FastAPI) ───────────────────────────────────┐
 │ app/core          settings (env vars), DB engine/session                     │
 │ app/modules/users       identity (dev header), export/delete account         │
+│ app/modules/assistant   Claude assistant: data summary, prompt, provider     │
 │ app/modules/body        BMR/TDEE/macro engine + /body/targets                 │
 │ app/modules/nutrition   food catalogue + cache, logs, nutrient engine,        │
 │                         USDA/OFF adapters (external/), barcode, FNRI import   │
