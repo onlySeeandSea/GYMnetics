@@ -40,3 +40,14 @@ def current_user(
             db.commit()
         return user
     raise HTTPException(status_code=401, detail="Not authenticated.", headers={"WWW-Authenticate": "Bearer"})
+
+
+def optional_user(
+    authorization: str | None = Header(default=None),
+    x_user_id: str | None = Header(default=None),
+    db: Session = Depends(get_db),
+) -> User | None:
+    """Like current_user, but None when the request carries no credentials (bad credentials still fail)."""
+    if not authorization and not x_user_id:
+        return None
+    return current_user(authorization, x_user_id, db)

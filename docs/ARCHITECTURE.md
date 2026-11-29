@@ -23,7 +23,7 @@ boundaries. Microservices are deliberately avoided until a concrete need appears
 │                         USDA/OFF adapters (external/), barcode, FNRI import   │
 │ app/modules/workouts    sessions, volume/e1RM                                 │
 │ app/modules/personalization  engine, preferences, events, feedback, patterns │
-│ app/modules/scanner     recognizer interface (no model yet)                   │
+│ app/modules/scanner     food photo recognition (Claude, or none without key)  │
 │ alembic/          migrations                                                 │
 └──────────────────────────────────────────────────────────────────────────────┘
                  │ SQLAlchemy

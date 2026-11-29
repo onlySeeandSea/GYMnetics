@@ -9,7 +9,7 @@ Legend: ✅ done · 🟡 partial · ⏳ planned
 | M2 | Backend integration: auth, user profiles, wire screens to API, offline cache | ✅ accounts + offline-first sync + security (rate limits, password change, sign out other devices) |
 | M3 | BMR/TDEE engine and comprehensive nutrition logging | 🟡 engine done (both layers); logging done locally |
 | M4 | Food databases (USDA FDC, Open Food Facts, FNRI Filipino), barcode, recipes server-side | ✅ USDA + OFF search, barcode lookup, cache, FNRI importer (data entry pending) |
-| M5 | AI food recognition and scanning (model, evaluation, portion estimation research) | 🟡 workflow + service interface |
+| M5 | AI food recognition and scanning (model, evaluation, portion estimation research) | 🟡 Claude recognition + matching + confirm flow; accuracy evaluation pending |
 | M6 | Workout builder, hypertrophy/strength/calisthenics progression | ✅ routines, progression, PRs, weekly sets per muscle, stall detection |
 | M7 | Hydration, supplements, habits and notifications | ✅ tracking + smart reminders (Android local notifications, web while open) |
 | M8 | Progress analytics and AI assistant | ✅ analytics + Claude assistant (needs an API key on the server) |
@@ -47,8 +47,8 @@ Legend: ✅ done · 🟡 partial · ⏳ planned
 4. Opt-in per device with permission requested only on a button press; test reminder; upcoming list. ✅
 5. Tests: planning rules, delivery and deduplication, permission flow, fake-clock E2E. ✅
 
-## Recommended next milestone: food photo recognition with Claude
+## Recommended next milestone: measure the AI features
 
-The provider is decided (Claude, D42). Next: M5 food recognition through the same backend and key, returning candidate
-foods from the catalogue with portion estimates the user confirms. After that: an eval set for assistant answers,
-UI/UX polish, and building the Android APK on a device.
+The assistant and photo recognition run on Claude (D42). Before relying on them: an eval set of real questions and
+meal photos (with weighed portions) to measure answer safety, identification accuracy and portion error, which needs
+a key and will cost a little. Then UI/UX polish and building the Android APK on a device.

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 import { Camera, CheckCircle2, ImageUp, Loader2, RotateCcw, ShieldCheck, Trash2, TriangleAlert } from 'lucide-react'
 import { aggregate, scaleNutrients, type Food } from '@/domain/nutrients'
-import { recognizer, type RecognitionResult } from '@/services/foodRecognition'
+import { recognizeFoods, scannerStatus, type RecognitionResult, type RecognizedItem, type ScannerStatus } from '@/services/foodRecognition'
+import { matchFoods } from '@/domain/foodMatch'
+import { Link } from 'react-router-dom'
 import { useApp, type Meal } from '@/store/useApp'
 import { Badge, Button, Card, CardBody, CardHeader, Input, Notice, PageHeader } from '@/components/ui'
 import { cn } from '@/lib/utils'
@@ -23,6 +25,12 @@ function portionGrams(food: Food, p: ScanItem['portion']): number {
 
 export function ScannerPage() {
   const logFood = useApp((s) => s.logFood)
+  const auth = useApp((s) => s.auth)
+  const scanConsent = useApp((s) => s.scanConsent)
+  const setScanConsent = useApp((s) => s.setScanConsent)
+  const [status, setStatus] = useState<ScannerStatus | null>(null)
+  const [scanError, setScanError] = useState<string | null>(null)
+  const [searchFor, setSearchFor] = useState('')
   const rememberFood = useApp((s) => s.rememberFood)
   const customFoods = useApp((s) => s.customFoods)
   const [step, setStep] = useState(0)
@@ -41,7 +49,9 @@ export function ScannerPage() {
 
   const stopCam = () => { streamRef.current?.getTracks().forEach((t) => t.stop()); streamRef.current = null; setCamOn(false) }
   useEffect(() => stopCam, [])
-
+  useEffect(() => { scannerStatus(auth?.token).then(setStatus, () => setStatus(null)) }, [auth])
+  const connected = !!status?.modelConnected
+  const canRecognize = connected && !!auth
   const startCam = async () => {
     setCamError(null)
     try {
@@ -77,14 +87,24 @@ export function ScannerPage() {
   }
   const recognize = async () => {
     if (!blob) return
+    if (!canRecognize) { setStep(2); return } // identify manually
     setLoading(true)
-    const r = await recognizer.recognize(blob)
-    setResult(r)
-    setLoading(false)
-    setStep(2)
+    setScanError(null)
+    try {
+      const r = await recognizeFoods(blob, { token: auth?.token, consent: true })
+      setResult(r)
+      setStatus((st) => (st ? { ...st, remainingToday: r.remainingToday } : st))
+    } catch (e) {
+      setScanError(e instanceof Error ? e.message : 'Photo analysis failed.')
+    } finally {
+      setLoading(false)
+      setStep(2)
+    }
   }
-  const addItem = (food: Food) => setItems((xs) => (xs.some((x) => x.food.id === food.id) ? xs : [...xs, { food, grams: portionGrams(food, 'medium'), portion: 'medium' }]))
-  const reset = () => { setStep(0); setImage(null); setBlob(null); setResult(null); setItems([]); setConfirmed(false); setDone(false) }
+  const addItem = (food: Food, grams?: number | null) =>
+    setItems((xs) => (xs.some((x) => x.food.id === food.id) ? xs : [...xs, grams && grams > 0 ? { food, grams, portion: 'custom' } : { food, grams: portionGrams(food, 'medium'), portion: 'medium' }]))
+  const reset = () => { setStep(0); setImage(null); setBlob(null); setResult(null); setItems([]); setConfirmed(false); setDone(false); setScanError(null); setSearchFor('') }
+  const allKnownFoods = allFoods({ customFoods })
 
   const totals = aggregate(items.map((i) => scaleNutrients(i.food.per100g, i.grams)))
   const totalValues = Object.fromEntries(Object.entries(totals).map(([k, v]) => [k, v.knownCount === 0 ? null : v.value]))
@@ -98,10 +118,13 @@ export function ScannerPage() {
 
   return (
     <div>
-      <PageHeader title="AI food scanner" subtitle="Photograph a meal, identify what's on the plate, estimate portions, then confirm." action={<Badge tone="warning">Prototype · no model connected</Badge>} />
+      <PageHeader title="AI food scanner" subtitle="Photograph a meal, identify what's on the plate, estimate portions, then confirm." action={connected ? <Badge tone="accent">Claude</Badge> : <Badge tone="warning">No model connected</Badge>} />
       <Notice tone="warning" className="mb-6">
         <TriangleAlert className="mr-1 inline size-3.5" />
-        Food recognition is not implemented yet. This flow shows the real workflow with manual identification. A photo can't reliably reveal exact ingredients, cooking oil or weight, so every portion here is an estimate you confirm. Nutrients always come from food records, never from the image.
+        {connected
+          ? 'Claude suggests what foods are in the photo and roughly how much. You match each one to a food record and check the portion. '
+          : 'Food recognition is not implemented yet on this server, so you identify the foods yourself. '}
+        A photo can't reliably reveal exact ingredients, cooking oil or weight, so every portion here is an estimate you confirm. Nutrients always come from food records, never from the image.
       </Notice>
 
       <ol className="mb-6 grid grid-cols-4 gap-2">
@@ -112,7 +135,7 @@ export function ScannerPage() {
 
       <div className="grid gap-6 lg:grid-cols-[1fr_1.2fr]">
         <Card>
-          <CardHeader title="Photo" subtitle="Processed on this device. Nothing is uploaded without a connected, consented model." action={image && <Button size="sm" variant="ghost" onClick={reset}><RotateCcw />Retake</Button>} />
+          <CardHeader title="Photo" subtitle={canRecognize ? 'Sent to Anthropic only when you press Analyse, then discarded. Not stored by GYMnetics.' : 'Stays on this device.'} action={image && <Button size="sm" variant="ghost" onClick={reset}><RotateCcw />Retake</Button>} />
           <CardBody>
             {!image && !camOn && (
               <div className="grid gap-3 sm:grid-cols-2">
@@ -131,24 +154,45 @@ export function ScannerPage() {
             )}
             {camError && <p className="mt-3 text-xs text-danger" role="alert">{camError}</p>}
             {image && <img src={image} alt="Meal to analyse" className="aspect-[4/3] w-full rounded-xl object-cover" />}
-            {step === 1 && (
-              <Button className="mt-4 w-full" onClick={recognize} disabled={loading}>{loading ? <Loader2 className="animate-spin" /> : <ShieldCheck />}Analyse photo</Button>
+            {step === 1 && connected && !auth && (
+              <p className="mt-4 text-xs text-muted">Photo recognition needs an account. <Link to="/account" className="font-medium text-accent">Sign in</Link>, or identify the foods yourself.</p>
             )}
+            {step === 1 && canRecognize && !scanConsent && (
+              <div className="mt-4 space-y-2 rounded-lg border border-border p-3 text-xs">
+                <p>To recognise foods, this photo (resized, without location data) is sent to <strong>Anthropic</strong>, which makes the Claude AI model. GYMnetics doesn't keep it. The result is a guess you check before logging.</p>
+                <Button size="sm" onClick={() => { setScanConsent(true); void recognize() }}><ShieldCheck />Allow on this device and analyse</Button>
+              </div>
+            )}
+            {step === 1 && (!canRecognize || scanConsent) && (
+              <Button className="mt-4 w-full" onClick={recognize} disabled={loading}>{loading ? <Loader2 className="animate-spin" /> : <ShieldCheck />}{canRecognize ? 'Analyse photo' : 'Identify foods myself'}</Button>
+            )}
+            {canRecognize && status?.remainingToday != null && step <= 1 && <p className="mt-2 text-[11px] text-muted">{status.remainingToday} photo scan{status.remainingToday === 1 ? '' : 's'} left today.</p>}
+            {scanError && <Notice tone="warning" className="mt-4">{scanError} You can still add the foods yourself.</Notice>}
             {result && (
               <div className="mt-4 rounded-lg border border-border p-3 text-xs">
-                <div className="flex items-center justify-between"><span className="font-medium">Recognition result</span><Badge tone={result.modelConnected ? 'accent' : 'neutral'}>{result.modelName ?? 'No model'}</Badge></div>
+                <div className="flex items-center justify-between"><span className="font-medium">What Claude sees</span><Badge tone="info">AI guess</Badge></div>
                 <p className="mt-1 text-muted">{result.message}</p>
-                {result.candidates.length > 0 && <ul className="mt-2">{result.candidates.map((c) => <li key={c.foodId}>{c.label} · {Math.round(c.confidence * 100)}%</li>)}</ul>}
               </div>
             )}
           </CardBody>
         </Card>
 
         <div className="space-y-6">
+          {step >= 2 && !done && result && result.items.length > 0 && (
+            <Card>
+              <CardHeader title="Suggested foods" subtitle="Pick the food record that matches each one. The portion is Claude's estimate; adjust it below." />
+              <CardBody className="space-y-2">
+                {result.items.map((it) => (
+                  <RecognizedRow key={it.name} item={it} matches={matchFoods(it, allKnownFoods)} added={(id) => items.some((x) => x.food.id === id)}
+                    onUse={(f) => addItem(f, it.estimatedGrams)} onSearch={() => setSearchFor(it.localName || it.name)} />
+                ))}
+              </CardBody>
+            </Card>
+          )}
           {step >= 2 && !done && (
             <Card>
               <CardHeader title="Identify foods" subtitle="Search and add each food you see. These are matched to food records for nutrient values." />
-              <CardBody><FoodSearchList onPick={addItem} /></CardBody>
+              <CardBody><FoodSearchList key={searchFor} initialQuery={searchFor} onPick={(f) => addItem(f)} /></CardBody>
             </Card>
           )}
           {items.length > 0 && !done && (
@@ -189,6 +233,26 @@ export function ScannerPage() {
             <Card><CardBody className="space-y-3 text-center"><CheckCircle2 className="mx-auto size-8 text-accent" /><p className="text-sm font-medium">Meal logged to {meal}.</p><p className="text-xs text-muted">Entries are tagged "Scanned" in your diary so you can edit them later.</p><Button variant="outline" onClick={reset}>Scan another meal</Button></CardBody></Card>
           )}
         </div>
+      </div>
+    </div>
+  )
+}
+
+function RecognizedRow({ item, matches, added, onUse, onSearch }: { item: RecognizedItem; matches: Food[]; added: (id: string) => boolean; onUse: (f: Food) => void; onSearch: () => void }) {
+  return (
+    <div className="rounded-lg border border-border p-3 text-sm" aria-label={`Suggested: ${item.name}`} role="group">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="font-medium">{item.name}{item.localName && <span className="text-muted"> · {item.localName}</span>}</span>
+        <span className="text-xs text-muted tabular">{item.estimatedGrams ? `about ${item.estimatedGrams} g · ` : ''}{Math.round(item.confidence * 100)}% sure</span>
+      </div>
+      {item.note && <p className="mt-1 text-xs text-warning">{item.note}</p>}
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {matches.map((f) => (
+          <Button key={f.id} size="sm" variant={added(f.id) ? 'default' : 'outline'} disabled={added(f.id)} onClick={() => onUse(f)}>
+            {added(f.id) ? <CheckCircle2 /> : null}{f.name}
+          </Button>
+        ))}
+        <Button size="sm" variant="ghost" onClick={onSearch}>{matches.length ? 'Something else' : 'No match here. Search for it'}</Button>
       </div>
     </div>
   )

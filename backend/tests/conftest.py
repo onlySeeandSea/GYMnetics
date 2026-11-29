@@ -14,11 +14,10 @@ from app.modules.nutrition.seed import seed_foods
 def _reset_rate_limits():
     from app.core import ratelimit
     from app.modules.assistant.router import daily
-    ratelimit.reset_all()
-    daily.reset()
+    from app.modules.scanner.router import daily as scans
+    ratelimit.reset_all(); daily.reset(); scans.reset()
     yield
-    ratelimit.reset_all()
-    daily.reset()
+    ratelimit.reset_all(); daily.reset(); scans.reset()
 
 
 @pytest.fixture()

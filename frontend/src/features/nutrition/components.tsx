@@ -57,11 +57,11 @@ function FoodRow({ f, selected, favorite, onPick, onToggleFav }: { f: Food; sele
   )
 }
 
-export function FoodSearchList({ onPick, selectedId }: { onPick: (f: Food) => void; selectedId?: string }) {
+export function FoodSearchList({ onPick, selectedId, initialQuery = '' }: { onPick: (f: Food) => void; selectedId?: string; initialQuery?: string }) {
   const customFoods = useApp((s) => s.customFoods)
   const favorites = useApp((s) => s.personalization.favoriteFoods)
   const setP = useApp((s) => s.setPersonalization)
-  const [q, setQ] = useState('')
+  const [q, setQ] = useState(initialQuery)
   const [cat, setCat] = useState<'all' | 'favorites' | Food['category']>('all')
   const [online, setOnline] = useState<{ query: string; foods: Food[]; sources: SourceStatus[] } | null>(null)
   const [searching, setSearching] = useState(false)

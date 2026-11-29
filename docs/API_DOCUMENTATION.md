@@ -40,7 +40,8 @@ and older tokens get `401`.
 | POST | `/personalization/reset` | Erase learned data; keep explicit/confirmed preferences |
 | GET | `/personalization/recommendations/foods?remaining_kcal=&remaining_protein=&remaining_fiber=&limit=` | Ranked foods with serving and human-readable reasons |
 | POST | `/personalization/feedback` | `{item_id, feedback, recommendation_id?}` → `{accepted}` (false when disabled) |
-| POST | `/scanner/recognize` | Multipart `image` (≤ 15 MB). Returns `{model_connected: false, candidates: []}` until a model is connected |
+| GET | `/scanner/status` | `{model_connected, model_name, requires_sign_in, daily_limit, remaining_today}` |
+| POST | `/scanner/recognize` | Multipart `image` (≤ 15 MB) and `consent`. Without an Anthropic key: `{model_connected: false, items: []}`, no account needed. With one: sign-in and `consent=true` required (401/400), JPEG/PNG/WebP/GIF only, daily limit (429). Returns `{model_name, model_connected, is_food, items: [{name, local_name, estimated_grams, confidence, note}], message, remaining_today}`. Never returns nutrients; the image isn't stored |
 | GET | `/assistant/status` | `{enabled, model, daily_limit, remaining_today}`. `enabled` is false until the server has an Anthropic API key |
 | POST | `/assistant/chat` | `{messages: [{role, content}], consent: true}` (1–20 turns alternating, starting and ending with `user`, ≤ 2000 characters each) → `{reply, refused, model, data_used, remaining_today}`. 503 when not set up, 400 without consent, 429 over the daily limit or when the provider is busy. Answers come from the caller's synced data; see docs/AI_ASSISTANT.md |
 | GET | `/me/export` | All of the caller's data as JSON |

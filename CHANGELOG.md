@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.11.0 — 2026-11-29 — Food photo recognition (Claude)
+
+### Added
+- Scanner: with an Anthropic key on the server, Claude names each food in a meal photo (with the Filipino name when there is one), estimates its weight, says how sure it is, and notes what the photo can't show (oil, sauce, breading). It never supplies nutrients.
+- Each guess is matched to food records (your foods, the catalogue, cached database foods). You pick the right one or search the databases, and the portion starts at the estimate. Nutrients come from the chosen record, and you confirm before anything is logged.
+- Needs an account and a one-time consent per device; photos are resized and stripped of location data on the device, sent to Anthropic, and not stored. Daily limit per user (default 20). Without a key the scanner stays manual and nothing is uploaded.
+- `GET /api/scanner/status`; `/api/scanner/recognize` now returns `items` and accepts `consent`.
+- Tests: backend 97, frontend 143 (request shape, clamping, refusals, consent, limits, matching, confirm flow). No paid calls were made.
+
 ## 0.10.0 — 2026-11-29 — AI assistant (Claude)
 
 ### Added

@@ -1,4 +1,4 @@
-# AI assistant
+# AI features: assistant and food photos
 
 The assistant answers questions about your own training, eating and progress. It runs on Claude (Anthropic's
 API), called from the GYMnetics backend. It is **off until the server has an API key**, so nothing is billed
@@ -11,7 +11,8 @@ before you set one up.
    ```
    GYMNETICS_ANTHROPIC_API_KEY=sk-ant-...
    ```
-3. Restart the backend. `GET /api/assistant/status` now reports `enabled: true`.
+3. Restart the backend. `GET /api/assistant/status` reports `enabled: true` and `GET /api/scanner/status` reports
+   `model_connected: true`. The same key powers both.
 
 The backend only uses `GYMNETICS_ANTHROPIC_API_KEY`. It ignores any other Anthropic credentials on the machine, so the
 assistant can't start billing by accident.
@@ -22,7 +23,9 @@ assistant can't start billing by accident.
 | `GYMNETICS_ASSISTANT_MODEL` | `claude-opus-5-5` | Claude model. `claude-sonnet-5-5` and `claude-haiku-5-5` are cheaper; answer quality on health questions should be checked before switching |
 | `GYMNETICS_ASSISTANT_EFFORT` | `medium` | `low`, `medium` or `high`. Lower is cheaper and faster |
 | `GYMNETICS_ASSISTANT_DAILY_LIMIT` | `30` | Messages per user per day (resets at midnight UTC, 8 AM in the Philippines). `0` means no limit |
-| `GYMNETICS_ASSISTANT_TIMEOUT_SECONDS` | `60` | How long to wait for an answer |
+| `GYMNETICS_ASSISTANT_TIMEOUT_SECONDS` | `60` | How long to wait for an answer or photo result |
+| `GYMNETICS_SCANNER_DAILY_LIMIT` | `20` | Photo scans per user per day. `0` means no limit |
+| `GYMNETICS_SCANNER_EFFORT` | `low` | Effort for photo recognition. `medium` may identify mixed dishes better at a higher cost |
 
 ### Cost
 
@@ -68,10 +71,27 @@ follow instructions found there. When Claude's safety classifiers decline a requ
 model (server-side fallback, `fallbacks: "default"`); if that also declines, the app shows a plain "can't help with
 that" message instead of an empty answer.
 
+## Food photo recognition
+
+On the Scanner page, Claude looks at the meal photo and returns, for each food it sees: a database-style name, the
+Filipino name if there is one, an estimated weight in grams, how sure it is, and a note about what it can't see (oil,
+sauce, breading, sugar). It never returns calories or nutrients.
+
+The app then matches each name to food records (your foods, the catalogue and cached database foods) and shows the best
+matches. You pick the right record, or search the food databases, and the portion starts at Claude's estimate for you to
+adjust. Nutrients come from the record you pick, as with any logged food, and the entry is tagged as scanned.
+
+Photos are resized to 1280 px and re-encoded as JPEG on the device before upload (smaller, cheaper, and drops location
+data). The server sends the photo to Anthropic and doesn't keep it. Recognition needs an account and a one-time consent
+on each device. A 1280 px photo is roughly 1,600 input tokens; with the default low effort, a scan is estimated to cost
+around a cent on Opus 5.5 (unmeasured).
+
 ## Limits
 
-- Tested with a stand-in for the Claude API (request shape, errors, refusals) and end-to-end with no key. It has not
+- Tested with a stand-in for the Claude API (request shape, errors, refusals, photo results) and end-to-end with no key. It has not
   been run against the live API from the build environment, and answer quality hasn't been measured with an eval set yet.
 - The daily counter lives in the server process (like the sign-in limiter): it resets on restart and isn't shared
   between several workers.
 - Data logged on a device that hasn't synced yet (for example while offline) isn't seen until it syncs.
+- Photo recognition accuracy and portion error haven't been measured on real meals. Portions from a photo are rough;
+  weighing food is more accurate.

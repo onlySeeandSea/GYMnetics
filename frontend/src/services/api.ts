@@ -6,7 +6,7 @@
 import type { BarcodeResponse, FoodSearchResponse } from './foodCatalog'
 import type { SyncRequest, SyncResponse } from './syncEngine'
 
-const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api'
+export const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api'
 
 export class ApiError extends Error {
   status: number

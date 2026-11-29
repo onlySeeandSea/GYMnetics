@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_prefix="GYMNETICS_", extra="ignore")
 
     app_name: str = "GYMnetics API"
-    version: str = "0.10.0"
+    version: str = "0.11.0"
     # SQLite for local prototyping; set GYMNETICS_DATABASE_URL to a PostgreSQL URL in production,
     # e.g. postgresql+psycopg://gymnetics:<password>@localhost:5432/gymnetics
     database_url: str = "sqlite:///./gymnetics.db"
@@ -45,6 +45,9 @@ class Settings(BaseSettings):
     assistant_timeout_seconds: float = 60.0
     # Messages per user per day (UTC), to keep the bill predictable. 0 = no limit.
     assistant_daily_limit: int = 30
+    # Food photo recognition uses the same key and model. Photos per user per day; 0 = no limit.
+    scanner_daily_limit: int = 20
+    scanner_effort: str = "low"
 
     @property
     def dev_header_enabled(self) -> bool:

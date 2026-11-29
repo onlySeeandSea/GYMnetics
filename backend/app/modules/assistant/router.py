@@ -4,7 +4,6 @@ Off until the server has an Anthropic API key. The client must send `consent: tr
 explained what is sent. Conversations aren't stored on the server.
 """
 
-import threading
 from datetime import datetime, timezone
 from typing import Literal
 
@@ -14,6 +13,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
 from app.core.database import get_db
+from app.core.usage import DailyCounter
 from app.modules.assistant.context import build_context
 from app.modules.assistant.prompt import SYSTEM_PROMPT, data_block
 from app.modules.assistant.provider import AssistantProvider, AssistantUnavailable, get_provider
@@ -26,36 +26,7 @@ MAX_TURNS = 20
 MAX_CHARS = 2000
 
 
-class _DailyCounter:
-    """Messages per user per UTC day. In-process, like the sign-in limiter (see D33)."""
-
-    def __init__(self):
-        self._lock = threading.Lock()
-        self._counts: dict[tuple[str, str], int] = {}
-
-    def used(self, user_id: str, day: str) -> int:
-        return self._counts.get((user_id, day), 0)
-
-    def take(self, user_id: str, day: str, limit: int) -> bool:
-        with self._lock:
-            n = self._counts.get((user_id, day), 0)
-            if limit and n >= limit:
-                return False
-            self._counts = {k: v for k, v in self._counts.items() if k[1] == day}  # drop old days
-            self._counts[(user_id, day)] = n + 1
-            return True
-
-    def give_back(self, user_id: str, day: str) -> None:
-        with self._lock:
-            if self._counts.get((user_id, day), 0) > 0:
-                self._counts[(user_id, day)] -= 1
-
-    def reset(self) -> None:
-        with self._lock:
-            self._counts.clear()
-
-
-daily = _DailyCounter()
+daily = DailyCounter()
 
 
 def _today() -> datetime:

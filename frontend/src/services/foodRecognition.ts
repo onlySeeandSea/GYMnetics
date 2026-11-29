@@ -1,63 +1,79 @@
 /**
- * Food recognition service interface.
+ * Food recognition.
  *
- * Computer vision (what food is in the image) is kept separate from nutrition (what that food
- * contains). A recognizer only returns candidate food IDs with confidence; nutrient values always
- * come from food records in the nutrition service.
+ * Recognition (what foods are in the photo, and roughly how much) is kept separate from nutrition (what those foods
+ * contain). The recognizer returns names and estimated grams only; the user matches each to a food record and
+ * confirms the portion, and nutrient values come from that record.
  *
- * STATUS: No recognition model is connected. `NoModelRecognizer` returns zero candidates and says
- * so — the UI then asks the user to identify foods manually. To plug in a real model, implement
- * `FoodRecognizer` (e.g. backend /api/scanner/recognize running a PyTorch classifier).
+ * The backend uses Claude when the server has an Anthropic API key (sign-in and per-device consent required), and
+ * otherwise says honestly that no model is connected.
  */
 
-export interface RecognitionCandidate {
-  foodId: string
-  label: string
+import { ApiError, BASE } from './api'
+import { downscale } from './photoStore'
+
+export interface RecognizedItem {
+  name: string
+  localName: string
+  estimatedGrams: number | null
   confidence: number // 0–1
-  estimatedGrams?: number
+  note: string
 }
 
 export interface RecognitionResult {
   modelName: string | null
   modelConnected: boolean
-  candidates: RecognitionCandidate[]
+  isFood: boolean | null
+  items: RecognizedItem[]
   message: string
+  remainingToday: number | null
 }
 
-export interface FoodRecognizer {
-  recognize(image: Blob): Promise<RecognitionResult>
+export interface ScannerStatus {
+  modelConnected: boolean
+  modelName: string | null
+  requiresSignIn: boolean
+  dailyLimit: number | null
+  remainingToday: number | null
 }
 
-export class NoModelRecognizer implements FoodRecognizer {
-  async recognize(_image: Blob): Promise<RecognitionResult> {
-    void _image
-    return {
-      modelName: null,
-      modelConnected: false,
-      candidates: [],
-      message: 'No food recognition model is connected yet. Identify the foods in your photo manually below.',
-    }
+const auth = (token?: string | null): Record<string, string> => (token ? { Authorization: `Bearer ${token}` } : {})
+
+async function fail(res: Response): Promise<never> {
+  const j = await res.json().catch(() => null)
+  throw new ApiError(res.status, typeof j?.detail === 'string' ? j.detail : `Photo analysis failed (${res.status}).`)
+}
+
+export async function scannerStatus(token?: string | null): Promise<ScannerStatus> {
+  const res = await fetch(`${BASE}/scanner/status`, { headers: auth(token) })
+  if (!res.ok) await fail(res)
+  const j = await res.json()
+  return { modelConnected: j.model_connected, modelName: j.model_name, requiresSignIn: j.requires_sign_in, dailyLimit: j.daily_limit, remainingToday: j.remaining_today }
+}
+
+/** Send a photo for recognition. Downscaled to 1280 px JPEG first: smaller upload, lower cost, no location data. */
+export async function recognizeFoods(image: Blob, opts: { token?: string | null; consent: boolean }): Promise<RecognitionResult> {
+  let upload: Blob = image
+  try { upload = await downscale(image, 1280) } catch { /* keep the original if the browser can't decode it */ }
+  const body = new FormData()
+  body.append('image', upload, 'meal.jpg')
+  body.append('consent', String(opts.consent))
+  let res: Response
+  try {
+    res = await fetch(`${BASE}/scanner/recognize`, { method: 'POST', body, headers: auth(opts.token) })
+  } catch {
+    throw new ApiError(0, "Can't reach the server. Add the foods yourself, or try again when you're online.")
+  }
+  if (!res.ok) await fail(res)
+  const j = await res.json()
+  return {
+    modelName: j.model_name,
+    modelConnected: j.model_connected,
+    isFood: j.is_food ?? null,
+    message: j.message,
+    remainingToday: j.remaining_today ?? null,
+    items: (j.items ?? []).map((i: { name: string; local_name: string; estimated_grams: number | null; confidence: number; note: string }) => ({
+      name: i.name, localName: i.local_name, estimatedGrams: i.estimated_grams, confidence: i.confidence, note: i.note,
+    })),
   }
 }
-
-/** Calls the backend scanner endpoint; falls back to NoModelRecognizer if the backend is offline. */
-export class BackendRecognizer implements FoodRecognizer {
-  private baseUrl: string
-  constructor(baseUrl = '/api') {
-    this.baseUrl = baseUrl
-  }
-  async recognize(image: Blob): Promise<RecognitionResult> {
-    try {
-      const body = new FormData()
-      body.append('image', image)
-      const res = await fetch(`${this.baseUrl}/scanner/recognize`, { method: 'POST', body })
-      if (!res.ok) throw new Error(String(res.status))
-      const j = await res.json()
-      return { modelName: j.model_name, modelConnected: j.model_connected, candidates: j.candidates ?? [], message: j.message }
-    } catch {
-      return new NoModelRecognizer().recognize(image)
-    }
-  }
-}
-
-export const recognizer: FoodRecognizer = new BackendRecognizer()

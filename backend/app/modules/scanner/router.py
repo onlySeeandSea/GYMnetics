@@ -1,19 +1,59 @@
 from dataclasses import asdict
+from datetime import datetime, timezone
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 
-from app.modules.scanner.service import FoodRecognizer, get_recognizer
+from app.core.config import get_settings
+from app.core.usage import DailyCounter
+from app.modules.assistant.provider import AssistantUnavailable
+from app.modules.scanner.service import FoodRecognizer, NoModelRecognizer, get_recognizer
+from app.modules.users.deps import optional_user
+from app.modules.users.models import User
 
 router = APIRouter(prefix="/scanner", tags=["scanner"])
 MAX_BYTES = 15 * 1024 * 1024
+daily = DailyCounter()
 
 
-@router.post("/recognize", summary="Identify candidate foods in a photo (no model connected yet)")
-async def recognize(image: UploadFile = File(...), recognizer: FoodRecognizer = Depends(get_recognizer)):
+def _day() -> str:
+    return datetime.now(timezone.utc).date().isoformat()
+
+
+def _remaining(user: User | None) -> int | None:
+    limit = get_settings().scanner_daily_limit
+    return max(limit - daily.used(user.id, _day()), 0) if (limit and user) else None
+
+
+@router.get("/status", summary="Whether photo recognition is connected, and how many photos are left today")
+def status(user: User | None = Depends(optional_user), recognizer: FoodRecognizer = Depends(get_recognizer)):
+    connected = not isinstance(recognizer, NoModelRecognizer)
+    return {"model_connected": connected, "model_name": recognizer.model_name, "requires_sign_in": connected,
+            "daily_limit": get_settings().scanner_daily_limit or None, "remaining_today": _remaining(user)}
+
+
+@router.post("/recognize", summary="Identify foods in a photo (names and estimated grams; never nutrients)")
+async def recognize(image: UploadFile = File(...), consent: bool = Form(False), user: User | None = Depends(optional_user),
+                    recognizer: FoodRecognizer = Depends(get_recognizer)):
     if not (image.content_type or "").startswith("image/"):
         raise HTTPException(415, "Upload an image file.")
     data = await image.read()
     if len(data) > MAX_BYTES:
         raise HTTPException(413, "Image is larger than 15 MB.")
-    # The image is processed in memory and not stored.
-    return asdict(recognizer.recognize(data, image.content_type or ""))
+    if isinstance(recognizer, NoModelRecognizer):
+        return asdict(recognizer.recognize(data, image.content_type or ""))
+
+    # A connected model is a paid, third-party service: account, consent and a daily limit.
+    if user is None:
+        raise HTTPException(401, "Sign in to use photo recognition.")
+    if not consent:
+        raise HTTPException(400, "Allow photo recognition on this device first. The photo is sent to Anthropic to identify the foods.")
+    day = _day()
+    if not daily.take(user.id, day, get_settings().scanner_daily_limit):
+        raise HTTPException(429, "You've used today's photo scans. They reset at 8 AM Philippine time (midnight UTC).")
+    try:
+        # Processed in memory and not stored.
+        result = recognizer.recognize(data, image.content_type or "")
+    except AssistantUnavailable as e:
+        daily.give_back(user.id, day)
+        raise HTTPException(e.status, e.message) from e
+    return {**asdict(result), "remaining_today": _remaining(user)}
