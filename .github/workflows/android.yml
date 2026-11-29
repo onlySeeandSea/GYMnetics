@@ -1,0 +1,47 @@
+# Builds a debug Android APK on GitHub's free runners (free for public repositories), so no Android Studio is needed
+# on your computer. Download it from the run's "Artifacts" section. The APK works offline; accounts, sync and AI need
+# a backend URL (set the repository variable VITE_API_URL to an HTTPS backend to bake one in).
+name: Android APK
+
+on:
+  push:
+    branches: [main]
+    paths: ["frontend/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+      - run: npm ci
+      - run: npm test
+      - name: Build the web app and copy it into the Android project
+        run: npm run android:sync
+        env:
+          VITE_API_URL: ${{ vars.VITE_API_URL }}
+      - name: Build debug APK
+        working-directory: frontend/android
+        run: chmod +x gradlew && ./gradlew assembleDebug --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gymnetics-debug-apk
+          path: frontend/android/app/build/outputs/apk/debug/*.apk
+          retention-days: 30
