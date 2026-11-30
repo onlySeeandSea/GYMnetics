@@ -29,3 +29,5 @@
 ## Other
 - The shared app code is about 390 kB minified (127 kB compressed) and the chart library about 345 kB, loaded only on pages with charts. Pages are split; the chart library could be trimmed further.
 - Calorie targets are population estimates. Users should recalibrate from their weight trend.
+- **The Android APK has no server yet.** Built without `VITE_API_URL`, the phone app works offline, but sign-in, sync, food database search and all AI features say they need the server. Putting the backend online (HTTPS) and building with its address fixes this.
+- **lb progression steps.** Suggested weight increases are computed in kg (2.5 kg steps), so in lb they show as about 5.5 lb rather than a round 5 lb.

@@ -12,7 +12,8 @@ export function BodyPage() {
   const logWeight = useApp((s) => s.logWeight)
   const { draft, set, setDraft } = useProfileDraft(profile)
   const [saved, setSaved] = useState(false)
-  const errors = fieldErrors(draft)
+  const units = useApp((s) => s.units)
+  const errors = fieldErrors(draft, units)
   const valid = validateProfile(draft).length === 0
   const targets = useMemo(() => (valid ? calculateTargets(draft) : null), [draft, valid])
   const dirty = JSON.stringify(draft) !== JSON.stringify(profile)

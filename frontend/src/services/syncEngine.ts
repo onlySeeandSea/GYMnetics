@@ -31,7 +31,7 @@ const newer = (a?: string, b?: string | null) => !b || !a || !(ts(a) <= ts(b))
 export const remoteWins = (localTs?: string, remoteTs?: string) => !localTs || !remoteTs || !(ts(localTs) > ts(remoteTs))
 
 export function appSettingsOf(s: AppState): AppSettings {
-  return { theme: s.theme, widgets: s.widgets, hydration: s.hydration, activeRoutineId: s.activeRoutineId, updatedAt: s.settingsUpdatedAt }
+  return { theme: s.theme, widgets: s.widgets, hydration: s.hydration, activeRoutineId: s.activeRoutineId, units: s.units, updatedAt: s.settingsUpdatedAt }
 }
 
 export function collectChanges(s: AppState): SyncRequest {
@@ -88,7 +88,7 @@ export function mergeResponse(s: AppState, res: SyncResponse, pushedAt: string):
     }
     if (doc.id === 'app' && remoteWins(s.settingsUpdatedAt, doc.updatedAt as string)) {
       const d = doc as unknown as AppSettings
-      Object.assign(patch, { theme: d.theme, widgets: d.widgets, hydration: d.hydration, activeRoutineId: d.activeRoutineId, settingsUpdatedAt: d.updatedAt })
+      Object.assign(patch, { theme: d.theme, widgets: d.widgets, hydration: d.hydration, activeRoutineId: d.activeRoutineId, ...(d.units ? { units: d.units } : {}), settingsUpdatedAt: d.updatedAt })
     }
   }
 

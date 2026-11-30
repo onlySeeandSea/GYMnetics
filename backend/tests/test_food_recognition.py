@@ -185,3 +185,55 @@ def test_scanner_status_and_consent_name_the_provider(client, monkeypatch):
     assert s["model_connected"] and s["provider"] == "google" and s["model_name"] == "gemini-3.5-flash-lite"
     r = post(client, consent=False)
     assert r.status_code == 400 and "Google" in r.json()["detail"]
+
+
+# ---- Nutrition label reading ----
+
+LABEL = {"is_label": True, "product_name": "Choco Oat Bar", "serving_size_g": 40, "kcal": 180, "protein": 4, "carbs": 26, "fat": 7,
+         "fiber": 3, "sugar": 11, "saturated_fat": 2.5, "sodium_mg": 95, "note": ""}
+
+
+def test_label_values_are_transcribed_and_unprinted_ones_stay_unknown():
+    from app.modules.scanner.service import parse_label
+    r = parse_label(json.dumps({**LABEL, "fiber": None, "sugar": -4, "kcal": 99999}), "m")
+    assert r.is_label and r.product_name == "Choco Oat Bar" and r.serving_size_g == 40
+    assert r.per_serving["protein"] == 4 and r.per_serving["fiber"] is None
+    assert r.per_serving["sugar"] is None and r.per_serving["kcal"] is None  # impossible values are dropped, not clamped
+    assert "Check every number" in r.message
+    r = parse_label(json.dumps({**LABEL, "is_label": False}), "m")
+    assert not r.is_label and all(v is None for v in r.per_serving.values()) and r.product_name == ""
+
+
+def test_gemini_reads_labels_with_a_schema_and_no_estimating():
+    rec, calls = _gemini_recognizer(json.dumps(LABEL))
+    r = rec.read_label(JPEG, "image/jpeg")
+    cfg = calls[0]["config"]
+    assert "Never estimate" in cfg.system_instruction and cfg.response_json_schema["properties"]["kcal"]["type"] == ["number", "null"]
+    assert r.per_serving["carbs"] == 26
+
+
+class FakeLabelReader(FakeRecognizer):
+    def read_label(self, image_bytes, content_type):
+        from app.modules.scanner.service import parse_label
+        self.calls += 1
+        return parse_label(json.dumps(LABEL), self.model_name)
+
+
+def test_label_endpoint_needs_ai_account_consent_and_shares_the_photo_limit(client, monkeypatch):
+    r = client.post("/api/scanner/label", files={"image": ("l.jpg", JPEG, "image/jpeg")}, data={"consent": "true"}, headers=as_user("u"))
+    assert r.status_code == 503  # no key on the server
+    f = FakeLabelReader()
+    app.dependency_overrides[get_recognizer] = lambda: f
+    monkeypatch.setattr(get_settings(), "scanner_daily_limit", 2)
+    try:
+        def label(consent=True, user="u"):
+            return client.post("/api/scanner/label", files={"image": ("l.jpg", JPEG, "image/jpeg")}, data={"consent": str(consent).lower()},
+                               headers=as_user(user) if user else {})
+        assert label(user=None).status_code == 401
+        assert label(consent=False).status_code == 400 and f.calls == 0
+        r = label()
+        assert r.status_code == 200 and r.json()["per_serving"]["kcal"] == 180 and r.json()["remaining_today"] == 1
+        assert post(client).status_code == 200  # a meal scan uses the same allowance
+        assert label().status_code == 429
+    finally:
+        app.dependency_overrides.pop(get_recognizer, None)

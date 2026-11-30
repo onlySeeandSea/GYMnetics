@@ -35,11 +35,11 @@ export function weeklyRate(points: WeightPoint[]): number | null {
   return (num / den) * 7
 }
 
-export function describeChange(points: WeightPoint[]): string {
-  if (points.length < 7) return 'Log at least 7 weigh-ins to see a reliable trend. Single readings vary by 0.5–2 kg from water and food.'
+export function describeChange(points: WeightPoint[], unit: 'kg' | 'lb' = 'kg'): string {
+  if (points.length < 7) return `Log at least 7 weigh-ins to see a reliable trend. Single readings vary by ${unit === 'lb' ? '1–4 lb' : '0.5–2 kg'} from water and food.`
   const rate = weeklyRate(points)
   if (rate == null) return 'Not enough variation to estimate a trend.'
-  const abs = Math.abs(rate).toFixed(2)
-  if (Math.abs(rate) < 0.1) return `Trend is stable (${abs} kg/week).`
-  return `Trend is ${rate > 0 ? 'rising' : 'falling'} about ${abs} kg/week.`
+  const abs = (Math.abs(rate) / (unit === 'lb' ? 0.45359237 : 1)).toFixed(2)
+  if (Math.abs(rate) < 0.1) return `Trend is stable (${abs} ${unit}/week).`
+  return `Trend is ${rate > 0 ? 'rising' : 'falling'} about ${abs} ${unit}/week.`
 }

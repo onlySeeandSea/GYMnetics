@@ -138,7 +138,7 @@ export function mergeBackup(s: AppState, b: Backup, now = new Date()): { patch: 
     patch.personalization = { ...s.personalization, ...b.personalization, updatedAt: stampNow }
   }
   if (b.settings && backupNewer(s.settingsUpdatedAt, b.settings.updatedAt)) {
-    Object.assign(patch, { theme: b.settings.theme, widgets: b.settings.widgets, hydration: b.settings.hydration, activeRoutineId: b.settings.activeRoutineId, settingsUpdatedAt: stampNow })
+    Object.assign(patch, { theme: b.settings.theme, widgets: b.settings.widgets, hydration: b.settings.hydration, activeRoutineId: b.settings.activeRoutineId, ...(b.settings.units ? { units: b.settings.units } : {}), settingsUpdatedAt: stampNow })
   }
   // Learned behaviour is only restored while personalization is on.
   if (b.events.length && (patch.personalization ?? s.personalization).enabled) {

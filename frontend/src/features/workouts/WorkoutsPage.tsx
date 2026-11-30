@@ -6,9 +6,12 @@ import { CALI_SKILLS, EXERCISE_BY_ID, EXERCISES, type RoutineTemplate } from '@/
 import { useApp } from '@/store/useApp'
 import { allRoutines } from '@/store/selectors'
 import { Badge, Button, Card, CardBody, CardHeader, EmptyState, Field, Input, Notice, PageHeader, Select, Tabs } from '@/components/ui'
+import { UnitToggles, WeightInput, useUnits } from '@/components/UnitInputs'
+import { formatWeight, kgTextIn, showWeight } from '@/domain/units'
 import { cn, shortDate, uid } from '@/lib/utils'
 import { RestTimerBar, useRestTimer } from './RestTimer'
 import { detectStall } from '@/domain/training'
+import { AskAI } from '@/features/assistant/AskAI'
 import { WeeklyVolume } from './WeeklyVolume'
 
 type Tab = 'session' | 'routines' | 'library' | 'history'
@@ -17,7 +20,7 @@ export function WorkoutsPage() {
   const [tab, setTab] = useState<Tab>('session')
   return (
     <div>
-      <PageHeader title="Workouts" subtitle="Hypertrophy, strength and calisthenics — log every set and progress on evidence." />
+      <PageHeader title="Workouts" subtitle="Hypertrophy, strength and calisthenics — log every set and progress on evidence." action={<AskAI q="Look at my recent workouts. What should I train next, and which lifts should I progress?" label="Ask AI what to train" />} />
       <Tabs className="mb-6" value={tab} onChange={setTab} items={[{ value: 'session', label: 'Log session' }, { value: 'routines', label: 'Routines' }, { value: 'library', label: 'Exercises' }, { value: 'history', label: 'History & PRs' }]} />
       {tab === 'session' && <SessionLogger onDone={() => setTab('history')} />}
       {tab === 'routines' && <Routines />}
@@ -57,6 +60,7 @@ function newEntry(exerciseId: string, workouts: WorkoutSession[], mode: Training
 
 function SessionLogger({ onDone }: { onDone: () => void }) {
   const s = useApp()
+  const { weight: wu } = useUnits()
   const routines = allRoutines(s)
   const routine = routines.find((r) => r.id === s.activeRoutineId) ?? routines[0]
   const [mode, setMode] = useState<TrainingMode>(s.personalization.trainingStyles[0] ?? 'hypertrophy')
@@ -103,11 +107,12 @@ function SessionLogger({ onDone }: { onDone: () => void }) {
         <Card>
           <CardHeader title="Start a session" subtitle={`Active routine: ${routine.name}`} />
           <CardBody className="space-y-4">
+            <div className="flex items-center justify-between gap-3 text-xs text-muted"><span>Weights in</span><UnitToggles only="weight" /></div>
             <Field label="Training mode" htmlFor="mode">
               <div id="mode" className="grid grid-cols-3 gap-2">
                 {(Object.keys(MODE_DEFAULTS) as TrainingMode[]).map((m) => (
-                  <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} className={cn('rounded-lg border px-2 py-2.5 text-left cursor-pointer', mode === m ? 'border-accent bg-accent-soft' : 'border-border')}>
-                    <div className="text-sm font-semibold">{MODE_DEFAULTS[m].label}</div>
+                  <button key={m} type="button" aria-pressed={mode === m} onClick={() => setMode(m)} className={cn('min-w-0 rounded-lg border px-2 py-2.5 text-left cursor-pointer', mode === m ? 'border-accent bg-accent-soft' : 'border-border')}>
+                    <div className="text-[13px] font-semibold leading-tight [overflow-wrap:anywhere] sm:text-sm">{MODE_DEFAULTS[m].label}</div>
                     <div className="text-[11px] text-muted tabular">{MODE_DEFAULTS[m].repRange.join('–')} reps · {MODE_DEFAULTS[m].restSec}s rest</div>
                   </button>
                 ))}
@@ -141,7 +146,7 @@ function SessionLogger({ onDone }: { onDone: () => void }) {
         <CardBody className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <Input aria-label="Session name" value={name} onChange={(e) => setName(e.target.value)} className="h-9 w-56 font-semibold" />
-            <div className="mt-1 text-xs text-muted tabular">{MODE_DEFAULTS[mode].label} · {completedSets(draft)} sets done · {Math.round(sessionVolume(draft))} kg volume</div>
+            <div className="mt-1 text-xs text-muted tabular">{MODE_DEFAULTS[mode].label} · {completedSets(draft)} sets done · {Math.round(showWeight(sessionVolume(draft), wu, 0)).toLocaleString()} {wu} volume</div>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => timer.start(rest)}><Timer />Rest</Button>
@@ -159,37 +164,34 @@ function SessionLogger({ onDone }: { onDone: () => void }) {
         const timed = e.loadType === 'timed'
         return (
           <Card key={ei}>
-            <CardHeader title={ex?.name ?? e.exerciseId} subtitle={stall.stalled ? `${sug.message} ${stall.message}` : sug.message} action={
-              <div className="flex gap-1">
-                {ex?.substitutions.length ? (
-                  <Select aria-label="Substitute exercise" className="h-8 w-36 text-xs" value="" onChange={(ev) => ev.target.value && setEntries((es) => es.map((x, i) => (i === ei ? newEntry(ev.target.value, s.workouts, mode) : x)))}>
-                    <option value="">Substitute…</option>
-                    {ex.substitutions.map((id) => <option key={id} value={id}>{EXERCISE_BY_ID[id]?.name}</option>)}
-                  </Select>
-                ) : null}
-                <Button size="icon" variant="ghost" aria-label="Remove exercise" onClick={() => setEntries((es) => es.filter((_, i) => i !== ei))}><Trash2 /></Button>
-              </div>
-            } />
+            <CardHeader title={ex?.name ?? e.exerciseId} subtitle={kgTextIn(stall.stalled ? `${sug.message} ${stall.message}` : sug.message, wu)}
+              action={<Button size="icon" variant="ghost" aria-label="Remove exercise" onClick={() => setEntries((es) => es.filter((_, i) => i !== ei))}><Trash2 /></Button>} />
             <CardBody className="space-y-2">
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <Select aria-label="Load type" className="h-8 w-44 text-xs" value={e.loadType} onChange={(ev) => setEntries((es) => es.map((x, i) => (i === ei ? { ...x, loadType: ev.target.value as ExerciseEntry['loadType'] } : x)))}>
+                <Select aria-label="Load type" className="h-8 min-w-0 flex-1 basis-36 text-xs" value={e.loadType} onChange={(ev) => setEntries((es) => es.map((x, i) => (i === ei ? { ...x, loadType: ev.target.value as ExerciseEntry['loadType'] } : x)))}>
                   <option value="weighted">Weighted</option>
                   <option value="bodyweight">Bodyweight</option>
                   <option value="weighted_bodyweight">Bodyweight + added load</option>
-                  <option value="assisted">Assisted (kg of assistance)</option>
+                  <option value="assisted">Assisted ({wu} of assistance)</option>
                   <option value="timed">Timed hold</option>
                 </Select>
-                {last && <span className="text-muted">Last: {last.sets.filter((x) => x.completed).map((x) => (timed ? `${x.durationSec}s` : `${x.weightKg}×${x.reps}`)).join(', ')}</span>}
+                {ex?.substitutions.length ? (
+                  <Select aria-label="Substitute exercise" className="h-8 min-w-0 flex-1 basis-36 text-xs" value="" onChange={(ev) => ev.target.value && setEntries((es) => es.map((x, i) => (i === ei ? newEntry(ev.target.value, s.workouts, mode) : x)))}>
+                    <option value="">Swap exercise…</option>
+                    {ex.substitutions.map((id) => <option key={id} value={id}>{EXERCISE_BY_ID[id]?.name}</option>)}
+                  </Select>
+                ) : null}
+                {last && <span className="w-full text-muted">Last: {last.sets.filter((x) => x.completed).map((x) => (timed ? `${x.durationSec}s` : `${showWeight(x.weightKg, wu)}×${x.reps}`)).join(', ')}</span>}
               </div>
               <div className="grid grid-cols-[28px_1fr_1fr_64px_40px] items-center gap-2 text-[11px] font-medium uppercase tracking-wider text-muted">
-                <span>Set</span><span>{timed ? 'Seconds' : e.loadType === 'assisted' ? 'Assist kg' : e.loadType === 'bodyweight' ? 'Added kg' : 'kg'}</span><span>{timed ? '—' : 'Reps'}</span><span>RIR</span><span />
+                <span>Set</span><span>{timed ? 'Seconds' : e.loadType === 'assisted' ? `Assist ${wu}` : e.loadType === 'bodyweight' ? `Added ${wu}` : wu}</span><span>{timed ? '—' : 'Reps'}</span><span>RIR</span><span />
               </div>
               {e.sets.map((set, si) => (
                 <div key={si} className={cn('grid grid-cols-[28px_1fr_1fr_64px_40px] items-center gap-2', set.completed && 'opacity-70')}>
                   <span className="text-center text-sm font-semibold tabular">{si + 1}</span>
                   {timed
                     ? <Input aria-label={`Set ${si + 1} seconds`} type="number" inputMode="numeric" value={set.durationSec ?? 0} onChange={(ev) => updateSet(ei, si, { durationSec: Number(ev.target.value) })} />
-                    : <Input aria-label={`Set ${si + 1} weight`} type="number" inputMode="decimal" step="0.5" value={set.weightKg} disabled={e.loadType === 'bodyweight'} onChange={(ev) => updateSet(ei, si, { weightKg: Number(ev.target.value) })} />}
+                    : <WeightInput aria-label={`Set ${si + 1} weight`} kg={set.weightKg} disabled={e.loadType === 'bodyweight'} onKg={(v) => updateSet(ei, si, { weightKg: Number.isFinite(v) ? v : 0 })} />}
                   {timed ? <span className="text-center text-muted">—</span> : <Input aria-label={`Set ${si + 1} reps`} type="number" inputMode="numeric" value={set.reps} onChange={(ev) => updateSet(ei, si, { reps: Number(ev.target.value) })} />}
                   <Input aria-label={`Set ${si + 1} RIR`} type="number" min={0} max={10} value={set.rir ?? ''} onChange={(ev) => updateSet(ei, si, { rir: ev.target.value === '' ? null : Number(ev.target.value), rpe: ev.target.value === '' ? null : 10 - Number(ev.target.value) })} />
                   <button type="button" aria-label={`Complete set ${si + 1}`} aria-pressed={set.completed} onClick={() => toggleDone(ei, si)} className={cn('grid size-10 place-items-center rounded-lg border cursor-pointer', set.completed ? 'border-accent bg-accent text-accent-fg' : 'border-border text-muted')}><Check className="size-4" /></button>
@@ -310,6 +312,7 @@ function Library() {
 function HistoryView() {
   const workouts = useApp((s) => s.workouts)
   const del = useApp((s) => s.deleteWorkout)
+  const { weight: wu } = useUnits()
   const prs = useMemo(() => personalRecords(workouts), [workouts])
   const tracked = Object.keys(prs).filter((id) => EXERCISE_BY_ID[id]?.kind === 'gym').slice(0, 8)
   const [exId, setExId] = useState<string>(tracked[0] ?? 'bench-press')
@@ -317,7 +320,7 @@ function HistoryView() {
     const e = w.exercises.find((x) => x.exerciseId === exId)
     if (!e) return []
     const best = Math.max(...e.sets.filter((x) => x.completed).map((x) => estimate1RM(x.weightKg, x.reps)))
-    return [{ date: shortDate(w.date), e1rm: Math.round(best * 10) / 10 }]
+    return [{ date: shortDate(w.date), e1rm: showWeight(best, wu) }]
   })
 
   if (!workouts.length) return <EmptyState icon={<History />} title="No workouts logged yet" body="Finish a session to see history, volume and personal records. You can also load demo data from the dashboard." />
@@ -336,7 +339,7 @@ function HistoryView() {
                   <XAxis dataKey="date" tick={{ fill: 'var(--muted)', fontSize: 11 }} axisLine={false} tickLine={false} />
                   <YAxis domain={['auto', 'auto']} tick={{ fill: 'var(--muted)', fontSize: 11 }} axisLine={false} tickLine={false} />
                   <Tooltip contentStyle={{ background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12 }} />
-                  <Line dataKey="e1rm" name="e1RM (kg)" stroke="var(--accent)" strokeWidth={2} dot={{ r: 2 }} />
+                  <Line dataKey="e1rm" name={`e1RM (${wu})`} stroke="var(--accent)" strokeWidth={2} dot={{ r: 2 }} />
                 </LineChart>
               </ResponsiveContainer>
             )}
@@ -348,7 +351,7 @@ function HistoryView() {
             {Object.values(prs).slice(0, 10).map((p) => (
               <div key={p.exerciseId} className="flex justify-between gap-2 border-b border-border/60 py-1">
                 <span className="truncate">{EXERCISE_BY_ID[p.exerciseId]?.name ?? p.exerciseId}</span>
-                <span className="tabular text-muted">{p.longestHoldSec ? `${p.longestHoldSec}s` : p.heaviestKg ? `${p.heaviestKg} kg · e1RM ${Math.round(p.bestE1RM)}` : `${p.mostReps} reps`}</span>
+                <span className="tabular text-muted">{p.longestHoldSec ? `${p.longestHoldSec}s` : p.heaviestKg ? `${formatWeight(p.heaviestKg, wu)} · e1RM ${Math.round(showWeight(p.bestE1RM, wu, 0))}` : `${p.mostReps} reps`}</span>
               </div>
             ))}
           </CardBody>
@@ -377,7 +380,7 @@ function HistoryView() {
               <li key={w.id} className="flex items-center justify-between gap-3 py-2.5">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 text-sm font-medium">{w.name}<Badge>{MODE_DEFAULTS[w.mode].label}</Badge>{w.demo && <Badge>Demo</Badge>}</div>
-                  <div className="text-xs text-muted tabular">{shortDate(w.date)} · {w.durationMin} min · {completedSets(w)} sets · {Math.round(sessionVolume(w)).toLocaleString()} kg volume</div>
+                  <div className="text-xs text-muted tabular">{shortDate(w.date)} · {w.durationMin} min · {completedSets(w)} sets · {Math.round(showWeight(sessionVolume(w), wu, 0)).toLocaleString()} {wu} volume</div>
                 </div>
                 <Button size="icon" variant="ghost" aria-label={`Delete ${w.name}`} onClick={() => del(w.id)}><Trash2 /></Button>
               </li>

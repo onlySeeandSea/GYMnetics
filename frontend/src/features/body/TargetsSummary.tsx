@@ -2,8 +2,11 @@ import { AlertTriangle } from 'lucide-react'
 import { ASSUMPTIONS, GOAL_RULES, type BodyTargets } from '@/domain/body'
 import type { BodyProfile } from '@/domain/types'
 import { Badge, Card, CardBody, CardHeader, Notice, Stat } from '@/components/ui'
+import { useUnits } from '@/components/UnitInputs'
+import { formatWeight, showWeight } from '@/domain/units'
 
 export function TargetsSummary({ targets, profile, showAssumptions = true }: { targets: BodyTargets; profile: BodyProfile; showAssumptions?: boolean }) {
+  const { weight: wu } = useUnits()
   const deltaLabel = targets.calorieDelta === 0 ? 'Maintenance' : targets.calorieDelta > 0 ? `+${targets.calorieDelta} kcal surplus` : `${targets.calorieDelta} kcal deficit`
   return (
     <div className="space-y-4">
@@ -17,7 +20,7 @@ export function TargetsSummary({ targets, profile, showAssumptions = true }: { t
           <Stat label="Protein" value={targets.proteinG} unit="g" sub={`${GOAL_RULES[profile.goal].proteinPerKg} g/kg · ${targets.proteinG * 4} kcal`} />
           <Stat label="Carbs" value={targets.carbsG} unit="g" sub={`${targets.carbsG * 4} kcal`} />
           <Stat label="Fat" value={targets.fatG} unit="g" sub={`${targets.fatG * 9} kcal`} />
-          <Stat label="Weight gap" value={(profile.targetWeightKg - profile.weightKg).toFixed(1)} unit="kg" sub={`${profile.weightKg} → ${profile.targetWeightKg} kg`} />
+          <Stat label="Weight gap" value={showWeight(profile.targetWeightKg - profile.weightKg, wu).toFixed(1)} unit={wu} sub={`${formatWeight(profile.weightKg, wu)} → ${formatWeight(profile.targetWeightKg, wu)}`} />
         </CardBody>
       </Card>
       {targets.warnings.map((w) => (

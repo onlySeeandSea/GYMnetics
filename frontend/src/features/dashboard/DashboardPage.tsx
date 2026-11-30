@@ -12,7 +12,10 @@ import { useApp, type WidgetId, ALL_WIDGETS } from '@/store/useApp'
 import { allRoutines, dailyTotals, hydrationTargetOf, targetsOf, waterToday } from '@/store/selectors'
 import { Badge, Button, Card, CardBody, CardHeader, Notice, ProgressBar, Ring, buttonVariants } from '@/components/ui'
 import { Recommendations } from '../nutrition/Recommendations'
+import { AiCoachCard } from '../assistant/AskAI'
 import { addDays, cn, shortDate, todayISO } from '@/lib/utils'
+import { useUnits } from '@/components/UnitInputs'
+import { showWeight } from '@/domain/units'
 
 /** Widgets that carry core nutrition/safety info cannot be hidden. */
 const LOCKED: WidgetId[] = ['calories']
@@ -60,7 +63,7 @@ export function DashboardPage() {
         <div className="flex flex-wrap gap-2">
           <Link to="/nutrition" className={buttonVariants({ size: 'sm' })}><Plus />Log food</Link>
           <Link to="/scanner" className={buttonVariants({ variant: 'outline', size: 'sm' })}><Camera />Scan meal</Link>
-          <Button variant="outline" size="sm" onClick={() => setEditing((e) => !e)}><LayoutGrid />{editing ? 'Done' : 'Customize'}</Button>
+          <Button variant="outline" size="sm" aria-label={editing ? 'Done arranging' : 'Customize dashboard'} onClick={() => setEditing((e) => !e)}><LayoutGrid /><span className="hidden sm:inline">{editing ? 'Done' : 'Customize'}</span></Button>
         </div>
       </div>
 
@@ -95,6 +98,8 @@ export function DashboardPage() {
           </CardBody>
         </Card>
       )}
+
+      <AiCoachCard />
 
       <div className="grid gap-6 md:grid-cols-2 xl:grid-cols-3">
         {order.filter((id) => !s.widgets.hidden.includes(id)).map((id) => <Widget key={id} id={id} />)}
@@ -163,6 +168,7 @@ function MacrosWidget() {
 
 function WorkoutWidget() {
   const s = useApp()
+  const { weight: wu } = useUnits()
   const routine = allRoutines(s).find((r) => r.id === s.activeRoutineId) ?? null
   const last = s.workouts[0]
   const rec = recommendNextWorkout({ routine, lastSessionName: last?.name ?? null, profile: s.personalization, today: new Date() })
@@ -174,7 +180,7 @@ function WorkoutWidget() {
         <div><div className="font-display text-2xl font-bold">{rec.title}</div><p className="text-xs text-muted">{rec.reason}</p></div>
         <div className="grid grid-cols-2 gap-3 text-xs">
           <div className="rounded-lg bg-surface-2 p-2.5"><div className="text-muted">Last session</div><div className="font-medium">{last ? `${last.name} · ${shortDate(last.date)}` : '—'}</div></div>
-          <div className="rounded-lg bg-surface-2 p-2.5"><div className="text-muted">7-day volume</div><div className="font-medium tabular">{Math.round(weekVol).toLocaleString()} kg</div></div>
+          <div className="rounded-lg bg-surface-2 p-2.5"><div className="text-muted">7-day volume</div><div className="font-medium tabular">{Math.round(showWeight(weekVol, wu, 0)).toLocaleString()} {wu}</div></div>
         </div>
         <Link to="/workouts" className={buttonVariants({ size: 'sm', className: 'w-full' })}>Start workout</Link>
       </CardBody>
@@ -200,12 +206,13 @@ function HydrationWidget() {
 
 function WeightWidget() {
   const weights = useApp((s) => s.weights)
-  const data = useMemo(() => trendLine(weights).slice(-30), [weights])
+  const { weight: wu } = useUnits()
+  const data = useMemo(() => trendLine(weights).slice(-30).map((p) => ({ ...p, kg: showWeight(p.kg, wu), trend: showWeight(p.trend, wu, 2) })), [weights, wu])
   return (
     <Card>
-      <CardHeader title="Weight trend" subtitle={describeChange(weights.slice(-30))} action={<Link to="/progress" className="text-xs text-accent">Progress</Link>} />
+      <CardHeader title="Weight trend" subtitle={describeChange(weights.slice(-30), wu)} action={<Link to="/progress" className="text-xs text-accent">Progress</Link>} />
       <CardBody>
-        <div className="flex items-baseline gap-1"><span className="font-display text-3xl font-bold tabular">{data.at(-1)?.trend.toFixed(1) ?? '—'}</span><span className="text-xs text-muted">kg trend</span></div>
+        <div className="flex items-baseline gap-1"><span className="font-display text-3xl font-bold tabular">{data.at(-1)?.trend.toFixed(1) ?? '—'}</span><span className="text-xs text-muted">{wu} trend</span></div>
         <div className="mt-2 h-20">
           {data.length > 1 && (
             <ResponsiveContainer width="100%" height="100%">

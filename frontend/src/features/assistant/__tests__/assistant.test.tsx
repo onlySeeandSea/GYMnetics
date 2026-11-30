@@ -84,6 +84,27 @@ describe('assistant page', () => {
     expect(useApp.getState().assistantConsent).toBe('google')
   })
 
+  it('opens with a question filled in from a shortcut, without sending it', async () => {
+    signIn(); useApp.getState().setAssistantConsent('anthropic')
+    render(<MemoryRouter initialEntries={['/assistant?q=Plan%20my%20next%20meal']}><AssistantPage /></MemoryRouter>)
+    expect(await screen.findByLabelText('Your question')).toHaveValue('Plan my next meal')
+    expect(chat).not.toHaveBeenCalled()
+  })
+
+  it('coach card gets one tip on request and keeps it for the day', async () => {
+    const { AiCoachCard } = await import('../AskAI')
+    signIn(); useApp.getState().setAssistantConsent('google')
+    useApp.getState().setServerFeatures({ assistant: true, foodPhotos: true, aiProvider: 'google' })
+    chat.mockResolvedValue({ reply: 'Add 30 g protein at breakfast.', refused: false, model: 'gemini', data_used: [], remaining_today: 29 })
+    const { unmount } = render(<MemoryRouter><AiCoachCard /></MemoryRouter>)
+    await userEvent.click(screen.getByRole('button', { name: /Get today’s tip/ }))
+    expect(await screen.findByText('Add 30 g protein at breakfast.')).toBeInTheDocument()
+    unmount()
+    render(<MemoryRouter><AiCoachCard /></MemoryRouter>)
+    expect(await screen.findByText('Add 30 g protein at breakfast.')).toBeInTheDocument()
+    expect(chat).toHaveBeenCalledTimes(1)
+  })
+
   it('sends at most 20 turns, starting with the user', () => {
     const turns = Array.from({ length: 25 }, (_, i) => ({ role: (i % 2 ? 'assistant' : 'user') as 'user' | 'assistant', content: String(i) }))
     const out = historyToSend(turns)

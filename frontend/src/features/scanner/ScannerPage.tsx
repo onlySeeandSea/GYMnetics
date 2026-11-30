@@ -145,7 +145,7 @@ export function ScannerPage() {
                 <button type="button" onClick={startCam} className="flex aspect-[4/3] flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border text-sm text-muted hover:border-accent hover:text-foreground cursor-pointer"><Camera className="size-6" />Use camera</button>
                 <label className="flex aspect-[4/3] cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-border text-sm text-muted hover:border-accent hover:text-foreground">
                   <ImageUp className="size-6" />Upload photo
-                  <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={onFile} aria-label="Upload food photo" />
+                  <input type="file" accept="image/*" className="sr-only" onChange={onFile} aria-label="Upload food photo" />
                 </label>
               </div>
             )}

@@ -9,7 +9,7 @@
  * required), and otherwise says honestly that no model is connected.
  */
 
-import { ApiError, BASE } from './api'
+import { readJson, serverFetch } from './api'
 import { downscale } from './photoStore'
 
 export interface RecognizedItem {
@@ -41,15 +41,9 @@ export interface ScannerStatus {
 
 const auth = (token?: string | null): Record<string, string> => (token ? { Authorization: `Bearer ${token}` } : {})
 
-async function fail(res: Response): Promise<never> {
-  const j = await res.json().catch(() => null)
-  throw new ApiError(res.status, typeof j?.detail === 'string' ? j.detail : `Photo analysis failed (${res.status}).`)
-}
-
 export async function scannerStatus(token?: string | null): Promise<ScannerStatus> {
-  const res = await fetch(`${BASE}/scanner/status`, { headers: auth(token) })
-  if (!res.ok) await fail(res)
-  const j = await res.json()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const j = await readJson<any>(await serverFetch('/scanner/status', { headers: auth(token) }))
   return { modelConnected: j.model_connected, modelName: j.model_name, provider: j.provider ?? null, requiresSignIn: j.requires_sign_in, dailyLimit: j.daily_limit, remainingToday: j.remaining_today }
 }
 
@@ -60,14 +54,8 @@ export async function recognizeFoods(image: Blob, opts: { token?: string | null;
   const body = new FormData()
   body.append('image', upload, 'meal.jpg')
   body.append('consent', String(opts.consent))
-  let res: Response
-  try {
-    res = await fetch(`${BASE}/scanner/recognize`, { method: 'POST', body, headers: auth(opts.token) })
-  } catch {
-    throw new ApiError(0, "Can't reach the server. Add the foods yourself, or try again when you're online.")
-  }
-  if (!res.ok) await fail(res)
-  const j = await res.json()
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const j = await readJson<any>(await serverFetch('/scanner/recognize', { method: 'POST', body, headers: auth(opts.token) }))
   return {
     modelName: j.model_name,
     modelConnected: j.model_connected,
@@ -78,4 +66,28 @@ export async function recognizeFoods(image: Blob, opts: { token?: string | null;
       name: i.name, localName: i.local_name, estimatedGrams: i.estimated_grams, confidence: i.confidence, note: i.note,
     })),
   }
+}
+
+export interface LabelReading {
+  isLabel: boolean
+  productName: string
+  servingSizeG: number | null
+  /** Per serving, as printed. null = not printed or not legible (unknown, never zero). */
+  perServing: Record<'kcal' | 'protein' | 'carbs' | 'fat' | 'fiber' | 'sugar' | 'saturated_fat' | 'sodium_mg', number | null>
+  message: string
+  modelName: string | null
+  remainingToday: number | null
+}
+
+/** Read a Nutrition Facts panel. Values are transcribed by the AI from the photo, never estimated; the user checks them. */
+export async function readLabel(image: Blob, opts: { token?: string | null; consent: boolean }): Promise<LabelReading> {
+  let upload: Blob = image
+  try { upload = await downscale(image, 1600) } catch { /* keep the original */ }
+  const body = new FormData()
+  body.append('image', upload, 'label.jpg')
+  body.append('consent', String(opts.consent))
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const j = await readJson<any>(await serverFetch('/scanner/label', { method: 'POST', body, headers: auth(opts.token) }))
+  return { isLabel: !!j.is_label, productName: j.product_name ?? '', servingSizeG: j.serving_size_g ?? null, perServing: j.per_serving,
+           message: j.message, modelName: j.model_name ?? null, remainingToday: j.remaining_today ?? null }
 }

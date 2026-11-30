@@ -6,7 +6,18 @@
 import type { BarcodeResponse, FoodSearchResponse } from './foodCatalog'
 import type { SyncRequest, SyncResponse } from './syncEngine'
 
+import { Capacitor } from '@capacitor/core'
+
 export const BASE = (import.meta.env.VITE_API_URL as string | undefined) ?? '/api'
+
+/**
+ * False in the Android app when it was built without a server address. There, '/api' points at the app's own files,
+ * which answer with the web page instead of data, so server features are switched off instead of failing oddly.
+ */
+export const SERVER_CONFIGURED = !!import.meta.env.VITE_API_URL || !Capacitor.isNativePlatform()
+export const NO_SERVER_MESSAGE = 'This needs the GYMnetics server, and this copy of the app isn’t connected to one yet. Everything else works offline.'
+const UNREACHABLE = 'Can’t reach the GYMnetics server. Check your connection, or try again later.'
+const NOT_DATA = 'The GYMnetics server didn’t answer properly. It may be offline or updating; try again later.'
 
 export class ApiError extends Error {
   status: number
@@ -18,6 +29,7 @@ export class ApiError extends Error {
 
 async function request<T>(path: string, init: RequestInit & { token?: string | null } = {}): Promise<T> {
   const { token, ...rest } = init
+  if (!SERVER_CONFIGURED) throw new ApiError(0, NO_SERVER_MESSAGE)
   let res: Response
   try {
     res = await fetch(`${BASE}${path}`, {
@@ -25,9 +37,19 @@ async function request<T>(path: string, init: RequestInit & { token?: string | n
       headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}), ...(rest.headers ?? {}) },
     })
   } catch {
-    throw new ApiError(0, 'Can’t reach the GYMnetics server. Check your connection or that the backend is running.')
+    throw new ApiError(0, UNREACHABLE)
   }
+  return readJson<T>(res)
+}
+
+/** A web page instead of JSON means the request never reached the API (wrong address, or a host's error page). */
+function isJson(res: Response): boolean {
+  return (res.headers.get('content-type') ?? '').includes('json')
+}
+
+export async function readJson<T>(res: Response): Promise<T> {
   if (!res.ok) {
+    if (!isJson(res)) throw new ApiError(res.status === 404 ? 0 : res.status, res.status === 404 ? NOT_DATA : `The server had a problem (${res.status}). Try again later.`)
     let detail = res.statusText
     try {
       const j = await res.json()
@@ -35,7 +57,19 @@ async function request<T>(path: string, init: RequestInit & { token?: string | n
     } catch { /* not JSON */ }
     throw new ApiError(res.status, detail || `Request failed (${res.status})`)
   }
-  return (res.status === 204 ? undefined : await res.json()) as T
+  if (res.status === 204) return undefined as T
+  if (!isJson(res)) throw new ApiError(0, NOT_DATA)
+  return (await res.json()) as T
+}
+
+/** fetch for callers that build their own request (uploads): same checks and messages as the JSON helper. */
+export async function serverFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  if (!SERVER_CONFIGURED) throw new ApiError(0, NO_SERVER_MESSAGE)
+  try {
+    return await fetch(`${BASE}${path}`, init)
+  } catch {
+    throw new ApiError(0, UNREACHABLE)
+  }
 }
 
 export interface AuthResponse {

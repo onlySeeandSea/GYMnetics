@@ -7,6 +7,9 @@ import { dailyTotals, targetsOf } from '@/store/selectors'
 import { Button, Card, CardBody, CardHeader, EmptyState, Field, Input, Notice, PageHeader, Stat, Tabs } from '@/components/ui'
 import { addDays, shortDate, todayISO } from '@/lib/utils'
 import { ProgressPhotos } from './ProgressPhotos'
+import { LengthInput, useUnits, WeightInput } from '@/components/UnitInputs'
+import { AskAI } from '@/features/assistant/AskAI'
+import { formatWeight, showLength, showWeight } from '@/domain/units'
 
 type Range = 7 | 30 | 90 | 365
 
@@ -15,18 +18,20 @@ const axis = { tick: { fill: 'var(--muted)', fontSize: 11 }, axisLine: false, ti
 
 export function ProgressPage() {
   const s = useApp()
+  const { weight: wu, length: lu } = useUnits()
   const [range, setRange] = useState<Range>(30)
   const since = addDays(todayISO(), -range + 1)
   const weights = s.weights.filter((w) => w.date >= since)
-  const trend = useMemo(() => trendLine(s.weights).filter((p) => p.date >= since).map((p) => ({ ...p, label: shortDate(p.date) })), [s.weights, since])
+  const trend = useMemo(() => trendLine(s.weights).filter((p) => p.date >= since).map((p) => ({ ...p, kg: showWeight(p.kg, wu), trend: showWeight(p.trend, wu, 2), label: shortDate(p.date) })), [s.weights, since, wu])
   const rate = weeklyRate(weights)
   const t = targetsOf(s)!
 
   const [kg, setKg] = useState<number>(s.profile?.weightKg ?? 70)
-  const [m, setM] = useState({ waist: '', chest: '', arms: '', thighs: '', bodyFatPct: '' })
+  const blankM = { waist: NaN, chest: NaN, arms: NaN, thighs: NaN, bodyFatPct: NaN }
+  const [m, setM] = useState<Record<keyof typeof blankM, number>>(blankM)
   const [msg, setMsg] = useState<string | null>(null)
 
-  const volume = s.workouts.filter((w) => w.date.slice(0, 10) >= since).slice().reverse().map((w) => ({ label: shortDate(w.date), volume: Math.round(sessionVolume(w)) }))
+  const volume = s.workouts.filter((w) => w.date.slice(0, 10) >= since).slice().reverse().map((w) => ({ label: shortDate(w.date), volume: Math.round(showWeight(sessionVolume(w), wu, 0)) }))
   const nutrition = Array.from({ length: Math.min(range, 30) }, (_, i) => addDays(todayISO(), -Math.min(range, 30) + 1 + i)).map((d) => {
     const tot = dailyTotals(s, d)
     return { label: shortDate(d), kcal: Math.round(tot.kcal.value), protein: Math.round(tot.protein.value) }
@@ -35,17 +40,18 @@ export function ProgressPage() {
   const withinTarget = daysLogged.filter((n) => Math.abs(n.kcal - t.calorieTarget) <= t.calorieTarget * 0.1).length
 
   const saveWeight = () => {
-    if (!(kg >= 30 && kg <= 300)) return setMsg('Weight must be between 30 and 300 kg.')
+    if (!(kg >= 30 && kg <= 300)) return setMsg(`Weight must be between ${formatWeight(30, wu, 0)} and ${formatWeight(300, wu, 0)}.`)
     s.logWeight(kg)
     setMsg('Weight logged for today.')
   }
   const saveMeasure = () => {
-    const vals = Object.fromEntries(Object.entries(m).map(([k, v]) => [k, v === '' ? null : Number(v)]))
+    // Stored in cm (body fat in %); rounded to 0.1 so an inch value doesn't store long decimals.
+    const vals = Object.fromEntries(Object.entries(m).map(([k, v]) => [k, Number.isFinite(v) ? Math.round(v * 10) / 10 : null]))
     if (Object.values(vals).every((v) => v == null)) return setMsg('Enter at least one measurement.')
-    if (Object.values(vals).some((v) => v != null && (Number.isNaN(v) || v <= 0 || v > 300))) return setMsg('Measurements must be positive numbers.')
+    if (Object.values(vals).some((v) => v != null && (v <= 0 || v > 300))) return setMsg('Measurements must be positive numbers.')
     s.logMeasurement({ date: todayISO(), ...vals })
     setMsg('Measurements saved.')
-    setM({ waist: '', chest: '', arms: '', thighs: '', bodyFatPct: '' })
+    setM(blankM)
   }
   const lastM = s.measurements[s.measurements.length - 1]
   const firstM = s.measurements[0]
@@ -58,12 +64,12 @@ export function ProgressPage() {
       {msg && <Notice tone="accent" className="mb-4">{msg}</Notice>}
       <div className="grid gap-6 lg:grid-cols-[1.6fr_1fr]">
         <Card>
-          <CardHeader title="Body weight" subtitle={describeChange(weights)} />
+          <CardHeader title="Body weight" subtitle={describeChange(weights, wu)} action={<AskAI q="Is my weight trend on track for my goal? Should I adjust my calories?" label="Ask AI" className="h-7 px-2 text-xs" />} />
           <CardBody>
             <div className="mb-4 grid grid-cols-3 gap-4">
-              <Stat label="Latest" value={s.weights.at(-1)?.kg ?? '—'} unit="kg" />
-              <Stat label="Trend" value={trend.at(-1)?.trend.toFixed(1) ?? '—'} unit="kg" />
-              <Stat label="Rate" value={rate == null ? '—' : `${rate > 0 ? '+' : ''}${rate.toFixed(2)}`} unit="kg/wk" />
+              <Stat label="Latest" value={s.weights.at(-1) ? showWeight(s.weights.at(-1)!.kg, wu) : '—'} unit={wu} />
+              <Stat label="Trend" value={trend.at(-1)?.trend.toFixed(1) ?? '—'} unit={wu} />
+              <Stat label="Rate" value={rate == null ? '—' : `${rate > 0 ? '+' : ''}${showWeight(rate, wu, 2).toFixed(2)}`} unit={`${wu}/wk`} />
             </div>
             <div className="h-64">
               {trend.length < 2 ? <EmptyState title="Log your weight a few times to see the chart" /> : (
@@ -73,7 +79,7 @@ export function ProgressPage() {
                     <XAxis dataKey="label" {...axis} minTickGap={24} />
                     <YAxis domain={['dataMin - 1', 'dataMax + 1']} {...axis} />
                     <Tooltip contentStyle={tooltipStyle} />
-                    {s.profile && <ReferenceLine y={s.profile.targetWeightKg} stroke="var(--accent)" strokeDasharray="4 4" label={{ value: 'target', fill: 'var(--muted)', fontSize: 10, position: 'insideTopRight' }} />}
+                    {s.profile && <ReferenceLine y={showWeight(s.profile.targetWeightKg, wu)} stroke="var(--accent)" strokeDasharray="4 4" label={{ value: 'target', fill: 'var(--muted)', fontSize: 10, position: 'insideTopRight' }} />}
                     <Line dataKey="kg" name="Daily weigh-in" stroke="var(--muted)" strokeWidth={0} dot={{ r: 2.5, fill: 'var(--muted)' }} isAnimationActive={false} />
                     <Line dataKey="trend" name="Trend" stroke="var(--accent)" strokeWidth={2.5} dot={false} />
                   </ComposedChart>
@@ -86,17 +92,19 @@ export function ProgressPage() {
           <Card>
             <CardHeader title="Log weight" />
             <CardBody className="flex items-end gap-2">
-              <Field label="Today (kg)" htmlFor="w-kg"><Input id="w-kg" type="number" step="0.1" value={kg} onChange={(e) => setKg(Number(e.target.value))} /></Field>
+              <Field label={`Today (${wu})`} htmlFor="w-kg"><WeightInput id="w-kg" kg={kg} onKg={setKg} /></Field>
               <Button onClick={saveWeight}>Save</Button>
             </CardBody>
           </Card>
           <Card>
-            <CardHeader title="Body measurements" subtitle={lastM && firstM && lastM !== firstM && lastM.waist && firstM.waist ? `Waist ${(lastM.waist - firstM.waist > 0 ? '+' : '')}${(lastM.waist - firstM.waist).toFixed(1)} cm since ${shortDate(firstM.date)}` : 'cm'} />
+            <CardHeader title="Body measurements" subtitle={lastM && firstM && lastM !== firstM && lastM.waist && firstM.waist ? `Waist ${(lastM.waist - firstM.waist > 0 ? '+' : '')}${showLength(lastM.waist - firstM.waist, lu).toFixed(1)} ${lu} since ${shortDate(firstM.date)}` : lu === 'cm' ? 'Centimetres' : 'Inches'} />
             <CardBody className="space-y-3">
               <div className="grid grid-cols-2 gap-2">
                 {(['waist', 'chest', 'arms', 'thighs', 'bodyFatPct'] as const).map((k) => (
-                  <Field key={k} label={k === 'bodyFatPct' ? 'Body fat % (est.)' : `${k[0].toUpperCase()}${k.slice(1)} (cm)`} htmlFor={`m-${k}`}>
-                    <Input id={`m-${k}`} type="number" step="0.1" placeholder={lastM?.[k] != null ? String(lastM[k]) : ''} value={m[k]} onChange={(e) => setM((x) => ({ ...x, [k]: e.target.value }))} />
+                  <Field key={k} label={k === 'bodyFatPct' ? 'Body fat % (est.)' : `${k[0].toUpperCase()}${k.slice(1)} (${lu})`} htmlFor={`m-${k}`}>
+                    {k === 'bodyFatPct'
+                      ? <Input id={`m-${k}`} type="number" step="0.1" placeholder={lastM?.[k] != null ? String(lastM[k]) : ''} value={Number.isFinite(m[k]) ? m[k] : ''} onChange={(e) => setM((x) => ({ ...x, [k]: e.target.value === '' ? NaN : Number(e.target.value) }))} />
+                      : <LengthInput id={`m-${k}`} placeholder={lastM?.[k] != null ? String(showLength(lastM[k]!, lu)) : ''} cm={m[k]} onCm={(v) => setM((x) => ({ ...x, [k]: v }))} />}
                   </Field>
                 ))}
               </div>
@@ -107,7 +115,7 @@ export function ProgressPage() {
       </div>
       <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Card>
-          <CardHeader title="Training volume" subtitle="Total kg moved per session" />
+          <CardHeader title="Training volume" subtitle={`Total ${wu} moved per session`} />
           <CardBody className="h-60">
             {volume.length === 0 ? <EmptyState title="No workouts in this range" /> : (
               <ResponsiveContainer width="100%" height="100%">
@@ -116,7 +124,7 @@ export function ProgressPage() {
                   <XAxis dataKey="label" {...axis} minTickGap={16} />
                   <YAxis {...axis} />
                   <Tooltip cursor={{ fill: 'var(--surface-2)' }} contentStyle={tooltipStyle} />
-                  <Bar dataKey="volume" name="Volume (kg)" fill="var(--accent)" radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="volume" name={`Volume (${wu})`} fill="var(--accent)" radius={[4, 4, 0, 0]} />
                 </BarChart>
               </ResponsiveContainer>
             )}

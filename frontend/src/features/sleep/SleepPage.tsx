@@ -4,7 +4,9 @@ import { BedDouble, Trash2 } from 'lucide-react'
 import { formatDuration, SLEEP_REFERENCE, SLEEP_TARGET_MIN, sleepMinutes, sleepNotes, summarize } from '@/domain/sleep'
 import { useApp } from '@/store/useApp'
 import { Button, Card, CardBody, CardHeader, EmptyState, Field, Input, Notice, PageHeader, Stat } from '@/components/ui'
-import { addDays, cn, shortDate, todayISO } from '@/lib/utils'
+import { cn, shortDate, todayISO } from '@/lib/utils'
+import { AskAI } from '@/features/assistant/AskAI'
+import { DateRangePicker, describeRange, lastDays, rangeDays, type DateRange } from '@/components/DateRange'
 
 const QUALITY = ['Poor', 'Fair', 'OK', 'Good', 'Great']
 const tooltipStyle = { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 8, fontSize: 12 }
@@ -19,6 +21,7 @@ export function SleepPage() {
   const [wakeTime, setWakeTime] = useState(last?.wakeTime ?? '07:00')
   const [quality, setQuality] = useState<number | null>(null)
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null)
+  const [range, setRange] = useState<DateRange>(() => lastDays(7))
 
   let preview: string | null = null
   try { preview = formatDuration(sleepMinutes(bedtime, wakeTime)) } catch { preview = null }
@@ -33,18 +36,19 @@ export function SleepPage() {
     setQuality(null)
   }
 
-  const week = useMemo(() => summarize(logs.filter((l) => l.date > addDays(todayISO(), -7))), [logs])
+  const week = useMemo(() => summarize(logs.filter((l) => l.date >= range.from && l.date <= range.to)), [logs, range])
   const notes = sleepNotes(week)
-  const chart = useMemo(() => Array.from({ length: 14 }, (_, i) => addDays(todayISO(), -13 + i)).map((d) => {
+  const days = rangeDays(range).length
+  const chart = useMemo(() => rangeDays(range).map((d) => {
     const l = logs.find((x) => x.date === d)
     let h: number | null = null
     if (l) { try { h = Math.round((sleepMinutes(l.bedtime, l.wakeTime) / 60) * 10) / 10 } catch { h = null } }
     return { label: shortDate(d), hours: h }
-  }), [logs])
+  }), [logs, range])
 
   return (
     <div>
-      <PageHeader title="Sleep" subtitle="Recovery happens while you sleep. Track it alongside training and nutrition." />
+      <PageHeader title="Sleep" subtitle="Recovery happens while you sleep. Track it alongside training and nutrition." action={<AskAI q="How is my sleep affecting my training and recovery? What one thing should I change?" label="Ask AI about my sleep" />} />
       <div className="grid gap-6 lg:grid-cols-[1fr_1.3fr]">
         <Card>
           <CardHeader title="Log a night" subtitle="Use the date you woke up." />
@@ -71,8 +75,9 @@ export function SleepPage() {
 
         <div className="space-y-6">
           <Card>
-            <CardHeader title="Last 7 nights" subtitle={SLEEP_REFERENCE} />
+            <CardHeader title={describeRange(range).replace(/days?$/, (m) => (m === 'day' ? 'night' : 'nights'))} subtitle={SLEEP_REFERENCE} />
             <CardBody className="space-y-4">
+              <DateRangePicker value={range} onChange={setRange} unit="nights" label="Nights to show" />
               <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                 <Stat label="Average" value={week.avgMin != null ? (week.avgMin / 60).toFixed(1) : '—'} unit="h" />
                 <Stat label="7 h or more" value={`${week.nightsMeetingTarget}/${week.nights}`} unit="nights" />
@@ -83,13 +88,13 @@ export function SleepPage() {
             </CardBody>
           </Card>
           <Card>
-            <CardHeader title="Last 14 nights" />
+            <CardHeader title="Hours asleep" subtitle={describeRange(range).replace(/days?$/, (m) => (m === 'day' ? 'night' : 'nights'))} />
             <CardBody className="h-56">
-              {chart.every((d) => d.hours == null) ? <p className="flex h-full items-center justify-center text-center text-sm text-muted">Nights you log in the last two weeks show up here.</p> : (
+              {chart.every((d) => d.hours == null) ? <p className="flex h-full items-center justify-center text-center text-sm text-muted">Nights you log in this range show up here.</p> : (
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={chart} margin={{ left: -20, right: 8 }}>
                   <CartesianGrid stroke="var(--border)" vertical={false} />
-                  <XAxis dataKey="label" tick={{ fill: 'var(--muted)', fontSize: 10 }} axisLine={false} tickLine={false} interval={1} />
+                  <XAxis dataKey="label" tick={{ fill: 'var(--muted)', fontSize: 10 }} axisLine={false} tickLine={false} interval={days <= 14 ? 1 : 'preserveStartEnd'} minTickGap={12} />
                   <YAxis domain={[0, 12]} tick={{ fill: 'var(--muted)', fontSize: 11 }} axisLine={false} tickLine={false} />
                   <Tooltip cursor={{ fill: 'var(--surface-2)' }} contentStyle={tooltipStyle} formatter={(v) => [`${v} h`, 'Asleep']} />
                   <ReferenceLine y={SLEEP_TARGET_MIN / 60} stroke="var(--muted)" strokeDasharray="4 4" />

@@ -5,6 +5,7 @@ import { useApp } from '@/store/useApp'
 import { allFoods, dailyTotals, targetsOf } from '@/store/selectors'
 import { Badge, Button, Card, CardBody, CardHeader, EmptyState } from '@/components/ui'
 import { todayISO } from '@/lib/utils'
+import { AskAI } from '@/features/assistant/AskAI'
 import { defaultMeal } from './components'
 
 export function Recommendations({ limit = 4 }: { limit?: number }) {
@@ -54,6 +55,7 @@ export function Recommendations({ limit = 4 }: { limit?: number }) {
             </div>
           </div>
         ))}
+        <AskAI className="w-full" q={`I have about ${Math.max(Math.round(remaining.kcal), 0)} kcal and ${Math.max(Math.round(remaining.protein), 0)} g protein left today. Suggest a Filipino meal that fits.`} label="Ask AI for a meal that fits" />
         <p className="pt-1 text-[11px] text-muted">Suggestions use your remaining targets and saved preferences. Allergies and restrictions are always enforced. They never change your targets.</p>
       </CardBody>
     </Card>

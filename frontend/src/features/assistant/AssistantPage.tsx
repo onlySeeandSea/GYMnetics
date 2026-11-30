@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Send, ShieldCheck, Sparkles, Trash2 } from 'lucide-react'
 import { useApp } from '@/store/useApp'
 import { api, ApiError, type AssistantStatus, type ChatTurn } from '@/services/api'
@@ -33,7 +33,8 @@ export function AssistantPage() {
   const [status, setStatus] = useState<AssistantStatus | null>(null)
   const [statusError, setStatusError] = useState<string | null>(null)
   const [turns, setTurns] = useState<Shown[]>([])
-  const [draft, setDraft] = useState('')
+  const [params] = useSearchParams()
+  const [draft, setDraft] = useState(() => (params.get('q') ?? '').slice(0, MAX_CHARS))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const endRef = useRef<HTMLDivElement>(null)

@@ -59,3 +59,30 @@ async def recognize(image: UploadFile = File(...), consent: bool = Form(False), 
         daily.give_back(user.id, day)
         raise HTTPException(e.status, e.message) from e
     return {**asdict(result), "remaining_today": _remaining(user)}
+
+
+@router.post("/label", summary="Read a nutrition label photo (values as printed, per serving; never estimated)")
+async def read_label(image: UploadFile = File(...), consent: bool = Form(False), user: User | None = Depends(optional_user),
+                     recognizer: FoodRecognizer = Depends(get_recognizer)):
+    if isinstance(recognizer, NoModelRecognizer):
+        raise HTTPException(503, "Label reading needs an AI key on the server. Type the values from the label instead.")
+    if not (image.content_type or "").startswith("image/"):
+        raise HTTPException(415, "Upload an image file.")
+    data = await image.read()
+    if len(data) > MAX_BYTES:
+        raise HTTPException(413, "Image is larger than 15 MB.")
+    if user is None:
+        raise HTTPException(401, "Sign in to use label reading.")
+    if not consent:
+        vendor = VENDOR_NAMES.get(getattr(recognizer, "vendor", ""), "the AI service")
+        raise HTTPException(400, f"Allow photo recognition on this device first. The photo is sent to {vendor} to read the label.")
+    day = _day()
+    # Shares the daily photo allowance with meal scans.
+    if not daily.take(user.id, day, get_settings().scanner_daily_limit):
+        raise HTTPException(429, "You've used today's photo scans. They reset at 8 AM Philippine time (midnight UTC).")
+    try:
+        result = recognizer.read_label(data, image.content_type or "")
+    except AssistantUnavailable as e:
+        daily.give_back(user.id, day)
+        raise HTTPException(e.status, e.message) from e
+    return {**asdict(result), "remaining_today": _remaining(user)}

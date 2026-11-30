@@ -70,7 +70,7 @@ export function ProgressPhotos({ resize = downscale }: { resize?: (f: Blob) => P
           <Field label="Pose" htmlFor="ph-pose"><Select id="ph-pose" value={pose} onChange={(e) => setPose(e.target.value as Pose)}>{POSES.map((p) => <option key={p} value={p}>{p[0].toUpperCase() + p.slice(1)}</option>)}</Select></Field>
           <label className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg bg-accent px-4 text-sm font-medium text-black ${busy ? 'opacity-60' : ''}`}>
             <ImagePlus className="size-4" />{busy ? 'Saving…' : 'Add photo'}
-            <input type="file" accept="image/*" capture="environment" className="sr-only" aria-label="Add progress photo" disabled={busy} onChange={onFile} />
+            <input type="file" accept="image/*" className="sr-only" aria-label="Add progress photo" disabled={busy} onChange={onFile} />
           </label>
         </div>
         {error && <p className="text-xs text-danger" role="alert">{error}</p>}

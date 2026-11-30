@@ -113,9 +113,9 @@ export function FoodSearchList({ onPick, selectedId, initialQuery = '' }: { onPi
         {list.map((f) => <FoodRow key={f.id} f={f} selected={selectedId === f.id} favorite={favorites.includes(f.id)} onPick={onPick} onToggleFav={toggleFav} />)}
       </ul>
       <div className="space-y-2">
-        <Button type="button" size="sm" variant="outline" onClick={() => searchOnline()} disabled={term.length < 2 || searching}>
-          {searching ? <Loader2 className="animate-spin" /> : <Database />}
-          {term.length < 2 ? 'Type 2+ letters to search food databases' : `Search USDA & Open Food Facts for “${term}”`}
+        <Button type="button" size="sm" variant="outline" className="h-auto min-h-9 w-full justify-start whitespace-normal py-2 text-left" onClick={() => searchOnline()} disabled={term.length < 2 || searching}>
+          {searching ? <Loader2 className="shrink-0 animate-spin" /> : <Database className="shrink-0" />}
+          <span className="min-w-0 break-words">{term.length < 2 ? 'Type 2+ letters to search food databases' : `Search USDA & Open Food Facts for “${term}”`}</span>
         </Button>
         {onlineError && <p className="text-xs text-danger" role="alert">{onlineError}</p>}
         {notes.map((n) => <p key={n} className="text-[11px] text-muted">{n}</p>)}
@@ -178,7 +178,7 @@ export function BarcodeLookup({ onFound }: { onFound: (f: Food) => void }) {
       </form>
       {canDetect && (
         <label className="inline-flex cursor-pointer items-center gap-1 text-xs text-accent">
-          <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={fromPhoto} aria-label="Read barcode from photo" />
+          <input type="file" accept="image/*" className="sr-only" onChange={fromPhoto} aria-label="Read barcode from photo" />
           Read barcode from a photo
         </label>
       )}

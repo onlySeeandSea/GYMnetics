@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { Bar, BarChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { ChevronLeft, ChevronRight, Plus, Trash2, UtensilsCrossed } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, Trash2, UtensilsCrossed, X } from 'lucide-react'
 import { formatNutrient, MICRO_KEYS, microTarget, NUTRIENT_META, progress, UPPER_LIMITS, type NutrientKey } from '@/domain/nutrients'
 import { useApp } from '@/store/useApp'
 import { dailyTotals, targetsOf } from '@/store/selectors'
@@ -101,10 +101,10 @@ function Diary({ date }: { date: string }) {
       <div className="space-y-6">
         <MacroSummary date={date} />
         <Card>
-          <CardHeader title="Food diary" action={<Button size="sm" onClick={() => setAdding((a) => !a)}><Plus />{adding ? 'Close' : 'Add food'}</Button>} />
+          <CardHeader title="Food diary" action={<Button size="sm" variant={adding ? 'outline' : 'default'} onClick={() => setAdding((a) => !a)}>{adding ? <X /> : <Plus />}{adding ? 'Close' : 'Add food'}</Button>} />
           <CardBody className="space-y-5">
             {adding && <AddFoodPanel date={date} />}
-            {day.length === 0 && !adding && <EmptyState icon={<UtensilsCrossed />} title="Nothing logged for this day" body="Add foods from the database, scan a meal, or log a recipe." action={<Button size="sm" onClick={() => setAdding(true)}><Plus />Add food</Button>} />}
+            {day.length === 0 && !adding && <EmptyState icon={<UtensilsCrossed />} title="Nothing logged for this day" body="Tap Add food above to search the database, scan a barcode or log a recipe." />}
             {MEALS.map((m) => {
               const items = day.filter((l) => l.meal === m.id)
               if (!items.length) return null

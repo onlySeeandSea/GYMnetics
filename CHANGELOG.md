@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.13.0 — 2026-11-30 — Phone feedback, kg/lb, more AI
+
+### Added
+- **kg or lb, cm or ft/in.** Choose units in your profile (and kg/lb on the Workouts page). Weigh-ins, targets, workout sets, personal records, volume, charts and measurements all follow. Data is still stored in kg and cm, so switching never changes what you logged. The setting syncs.
+- **Scan a nutrition label (AI).** Creating a custom food now has "Scan label": the AI copies the printed values (per serving) from a photo of the Nutrition Facts panel, leaving anything it can't read blank, and you check them before saving. It never estimates. "Barcode" fills the form from Open Food Facts. New `POST /api/scanner/label`, sharing the daily photo allowance.
+- **AI coach on the dashboard**: one tip a day on request (kept for the day so it doesn't use up the free allowance), plus shortcuts.
+- **"Ask AI" shortcuts** on Nutrition (a meal that fits what's left today), Workouts, Sleep and Progress. They open the Assistant with the question filled in; nothing is sent until you press send.
+- Sleep: choose 7, 14, 30 or 90 nights, or custom dates, instead of fixed 7 and 14 nights.
+
+### Fixed (from testing on a phone)
+- The "Search USDA & Open Food Facts" button ran off the screen; it now wraps.
+- In the Android app without a server, food database search showed a raw "Unexpected token '<'… is not valid JSON" error. Server features now say plainly that this copy of the app isn't connected to a server, and any non-data reply from a server gets a readable message.
+- "Upload photo" opened the camera instead of the gallery (scanner, barcode photo, progress photos). Android now offers both.
+- "Hypertrophy" overflowed its training-mode card on narrow phones.
+- The empty food diary had a second, redundant "Add food" button.
+
+### Changed
+- Exercise cards: "Swap exercise" moved next to the load type so the name and suggestion have room on phones. The food diary's Close button shows an X.
+- The Android debug APK is signed with a fixed debug key, so future builds install as updates. (The first install of this build needs the old one removed, because earlier builds used a random key.) App version 0.13.0.
+
 ## 0.12.1 — 2026-11-29 — AI answer checks and free-tier limits
 
 ### Added

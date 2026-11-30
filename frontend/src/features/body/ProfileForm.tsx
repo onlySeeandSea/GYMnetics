@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { ACTIVITY_FACTORS, GOAL_RULES, validateProfile } from '@/domain/body'
 import type { BodyProfile, FitnessGoal } from '@/domain/types'
 import { Field, Input, Select } from '@/components/ui'
+import { HeightInput, UnitToggles, useUnits, WeightInput } from '@/components/UnitInputs'
+import { formatHeight, formatWeight, type Units } from '@/domain/units'
 import { cn } from '@/lib/utils'
 
 export const DEFAULT_PROFILE: BodyProfile = {
@@ -19,8 +21,11 @@ export const DEFAULT_PROFILE: BodyProfile = {
 }
 
 /** Field-level validation messages keyed by field. Mirrors domain/validateProfile. */
-export function fieldErrors(p: BodyProfile): Partial<Record<keyof BodyProfile, string>> {
-  const all = validateProfile(p)
+export function fieldErrors(p: BodyProfile, units?: Units): Partial<Record<keyof BodyProfile, string>> {
+  // Limits are checked in kg/cm; the message uses the units the user typed in.
+  const all = validateProfile(p).map((e) => (!units ? e
+    : e.replace('between 120 and 230 cm', `between ${formatHeight(120, units.length)} and ${formatHeight(230, units.length)}`)
+      .replace('between 30 and 300 kg', `between ${formatWeight(30, units.weight, 0)} and ${formatWeight(300, units.weight, 0)}`)))
   const map: Partial<Record<keyof BodyProfile, string>> = {}
   for (const e of all) {
     if (e.startsWith('Age')) map.age = e
@@ -42,8 +47,13 @@ export function useProfileDraft(initial: BodyProfile | null) {
 }
 
 export function PersonalFields({ draft, set, errors }: { draft: BodyProfile; set: <K extends keyof BodyProfile>(k: K, v: BodyProfile[K]) => void; errors: ReturnType<typeof fieldErrors> }) {
+  const units = useUnits()
   return (
     <div className="grid gap-4 sm:grid-cols-2">
+      <div className="sm:col-span-2">
+        <p className="mb-1.5 text-xs font-medium text-muted">Units</p>
+        <UnitToggles />
+      </div>
       <Field label="Name (optional)" htmlFor="name">
         <Input id="name" value={draft.name} onChange={(e) => set('name', e.target.value)} placeholder="Your name" />
       </Field>
@@ -56,14 +66,14 @@ export function PersonalFields({ draft, set, errors }: { draft: BodyProfile; set
       <Field label="Age (years)" htmlFor="age" error={errors.age}>
         <Input id="age" type="number" inputMode="numeric" value={Number.isNaN(draft.age) ? '' : draft.age} aria-invalid={!!errors.age} onChange={(e) => set('age', num(e.target.value))} />
       </Field>
-      <Field label="Height (cm)" htmlFor="height" error={errors.heightCm}>
-        <Input id="height" type="number" inputMode="decimal" value={Number.isNaN(draft.heightCm) ? '' : draft.heightCm} aria-invalid={!!errors.heightCm} onChange={(e) => set('heightCm', num(e.target.value))} />
+      <Field label={units.length === 'cm' ? 'Height (cm)' : 'Height (ft, in)'} htmlFor="height" error={errors.heightCm}>
+        <HeightInput id="height" cm={draft.heightCm} invalid={!!errors.heightCm} onCm={(v) => set('heightCm', v)} />
       </Field>
-      <Field label="Current weight (kg)" htmlFor="weight" error={errors.weightKg}>
-        <Input id="weight" type="number" inputMode="decimal" step="0.1" value={Number.isNaN(draft.weightKg) ? '' : draft.weightKg} aria-invalid={!!errors.weightKg} onChange={(e) => set('weightKg', num(e.target.value))} />
+      <Field label={`Current weight (${units.weight})`} htmlFor="weight" error={errors.weightKg}>
+        <WeightInput id="weight" kg={draft.weightKg} aria-invalid={!!errors.weightKg} onKg={(v) => set('weightKg', v)} />
       </Field>
-      <Field label="Target weight (kg)" htmlFor="target" error={errors.targetWeightKg}>
-        <Input id="target" type="number" inputMode="decimal" step="0.1" value={Number.isNaN(draft.targetWeightKg) ? '' : draft.targetWeightKg} aria-invalid={!!errors.targetWeightKg} onChange={(e) => set('targetWeightKg', num(e.target.value))} />
+      <Field label={`Target weight (${units.weight})`} htmlFor="target" error={errors.targetWeightKg}>
+        <WeightInput id="target" kg={draft.targetWeightKg} aria-invalid={!!errors.targetWeightKg} onKg={(v) => set('targetWeightKg', v)} />
       </Field>
       <Field label="Body-fat % (optional)" htmlFor="bf" error={errors.bodyFatPct} hint="Recorded for tracking. Not used in the Mifflin-St Jeor equation.">
         <Input id="bf" type="number" inputMode="decimal" value={draft.bodyFatPct ?? ''} aria-invalid={!!errors.bodyFatPct} onChange={(e) => set('bodyFatPct', e.target.value === '' ? null : Number(e.target.value))} />

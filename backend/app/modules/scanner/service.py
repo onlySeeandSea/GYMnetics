@@ -153,25 +153,27 @@ class ClaudeRecognizer:
         self.claude = claude
         self.model_name = claude.model
 
-    def recognize(self, image_bytes: bytes, content_type: str) -> RecognitionResult:
+    def ask(self, system: str, image_bytes: bytes, content_type: str, schema: dict, question: str) -> tuple[str, str, bool]:
+        """One image question with a JSON answer: (text, model, blocked)."""
         if content_type not in MEDIA_TYPES:
             raise AssistantUnavailable(415, "Use a JPEG, PNG, WebP or GIF photo.")
         resp = self.claude._create(
-            system=RECOGNITION_PROMPT,
+            system=system,
             messages=[{"role": "user", "content": [
                 {"type": "image", "source": {"type": "base64", "media_type": content_type, "data": base64.standard_b64encode(image_bytes).decode()}},
-                {"type": "text", "text": "Identify the foods in this photo."},
+                {"type": "text", "text": question},
             ]}],
-            output_config={"effort": get_settings().scanner_effort, "format": {"type": "json_schema", "schema": SCHEMA}},
+            output_config={"effort": get_settings().scanner_effort, "format": {"type": "json_schema", "schema": schema}},
         )
         if resp.stop_reason == "refusal":
-            return RecognitionResult(model_name=resp.model, model_connected=True, is_food=False,
-                                     message="This photo couldn't be analysed. Add the foods yourself.")
-        text = next((b.text for b in resp.content if b.type == "text"), "")
-        try:
-            return parse_recognition(text, resp.model)
-        except (ValueError, TypeError, AttributeError) as e:
-            raise AssistantUnavailable(502, "The photo analysis came back incomplete. Try again.") from e
+            return "", resp.model, True
+        return next((b.text for b in resp.content if b.type == "text"), ""), resp.model, False
+
+    def recognize(self, image_bytes: bytes, content_type: str) -> RecognitionResult:
+        return _recognize(self, image_bytes, content_type)
+
+    def read_label(self, image_bytes: bytes, content_type: str) -> "LabelResult":
+        return _read_label(self, image_bytes, content_type)
 
 
 class GeminiRecognizer:
@@ -181,22 +183,103 @@ class GeminiRecognizer:
         self.gemini = gemini
         self.model_name = gemini.model
 
-    def recognize(self, image_bytes: bytes, content_type: str) -> RecognitionResult:
+    def ask(self, system: str, image_bytes: bytes, content_type: str, schema: dict, question: str) -> tuple[str, str, bool]:
         if content_type not in MEDIA_TYPES:
             raise AssistantUnavailable(415, "Use a JPEG, PNG, WebP or GIF photo.")
         resp = self.gemini.generate(
-            [genai_types.Part.from_bytes(data=image_bytes, mime_type=content_type), "Identify the foods in this photo."],
-            system_instruction=RECOGNITION_PROMPT, response_mime_type="application/json",
-            response_json_schema=_json_schema_for_gemini(SCHEMA), thinking_config=self.gemini.thinking(get_settings().scanner_effort))
+            [genai_types.Part.from_bytes(data=image_bytes, mime_type=content_type), question],
+            system_instruction=system, response_mime_type="application/json",
+            response_json_schema=_json_schema_for_gemini(schema), thinking_config=self.gemini.thinking(get_settings().scanner_effort))
         model = getattr(resp, "model_version", None) or self.model_name
         text, state = self.gemini.outcome(resp)
-        if state == "blocked":
-            return RecognitionResult(model_name=model, model_connected=True, is_food=False,
-                                     message="This photo couldn't be analysed. Add the foods yourself.")
-        try:
-            return parse_recognition(text, model)
-        except (ValueError, TypeError, AttributeError) as e:
-            raise AssistantUnavailable(502, "The photo analysis came back incomplete. Try again.") from e
+        return text, model, state == "blocked"
+
+    def recognize(self, image_bytes: bytes, content_type: str) -> RecognitionResult:
+        return _recognize(self, image_bytes, content_type)
+
+    def read_label(self, image_bytes: bytes, content_type: str) -> "LabelResult":
+        return _read_label(self, image_bytes, content_type)
+
+
+def _recognize(rec, image_bytes: bytes, content_type: str) -> RecognitionResult:
+    text, model, blocked = rec.ask(RECOGNITION_PROMPT, image_bytes, content_type, SCHEMA, "Identify the foods in this photo.")
+    if blocked:
+        return RecognitionResult(model_name=model, model_connected=True, is_food=False,
+                                 message="This photo couldn't be analysed. Add the foods yourself.")
+    try:
+        return parse_recognition(text, model)
+    except (ValueError, TypeError, AttributeError) as e:
+        raise AssistantUnavailable(502, "The photo analysis came back incomplete. Try again.") from e
+
+
+# ---- Nutrition label reading: transcription of printed values, never estimation ----
+
+LABEL_PROMPT = """You read nutrition labels (Nutrition Facts panels) from photos for GYMnetics, a nutrition tracker. Transcribe the values exactly as printed for ONE serving. Never estimate, calculate or guess a value: if a value isn't printed, isn't legible, or is cut off, return null for it. If the label only shows values per 100 g or 100 ml, return those and set serving_size_g to 100.
+
+- product_name: the product name if it is visible on the photo, otherwise an empty string.
+- serving_size_g: the serving size in grams (or millilitres for drinks) as printed, or null.
+- kcal: energy in kilocalories. If only kilojoules are printed, return null (the app won't convert).
+- protein, carbs (total carbohydrate), fat (total fat), fiber (dietary fiber), sugar (total sugars), saturated_fat: grams.
+- sodium_mg: sodium in milligrams.
+- is_label: false if the photo isn't a nutrition label; then return null for every value.
+- note: one short sentence about anything uncertain (blurry digits, two columns, values per 100 g), or an empty string."""
+
+_NUM = {"type": ["number", "null"]}
+LABEL_FIELDS = ("kcal", "protein", "carbs", "fat", "fiber", "sugar", "saturated_fat", "sodium_mg")
+LABEL_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "is_label": {"type": "boolean"},
+        "product_name": {"type": "string"},
+        "serving_size_g": _NUM,
+        **{k: _NUM for k in LABEL_FIELDS},
+        "note": {"type": "string"},
+    },
+    "required": ["is_label", "product_name", "serving_size_g", *LABEL_FIELDS, "note"],
+    "additionalProperties": False,
+}
+
+
+@dataclass
+class LabelResult:
+    model_name: str | None
+    is_label: bool
+    product_name: str = ""
+    serving_size_g: float | None = None
+    per_serving: dict = field(default_factory=dict)
+    message: str = ""
+
+
+def parse_label(text: str, model: str) -> LabelResult:
+    data = json.loads(text)
+
+    def num(v, hi):
+        return round(float(v), 1) if isinstance(v, (int, float)) and 0 <= v <= hi else None
+
+    per = {k: num(data.get(k), 20000 if k == "sodium_mg" else 5000) for k in LABEL_FIELDS}
+    serving = num(data.get("serving_size_g"), 5000)
+    is_label = bool(data.get("is_label")) and any(v is not None for v in per.values())
+    note = str(data.get("note", "")).strip()[:300]
+    if not is_label:
+        message = "No nutrition label was found. Try a sharp, straight-on photo of the Nutrition Facts panel."
+        per = {k: None for k in LABEL_FIELDS}
+    else:
+        message = "Read from the label by AI. Check every number against the package before saving."
+    if note:
+        message = f"{message} {note}"
+    return LabelResult(model_name=model, is_label=is_label, product_name=str(data.get("product_name", "")).strip()[:120] if is_label else "",
+                       serving_size_g=serving if is_label and serving and serving > 0 else None, per_serving=per, message=message)
+
+
+def _read_label(rec, image_bytes: bytes, content_type: str) -> LabelResult:
+    text, model, blocked = rec.ask(LABEL_PROMPT, image_bytes, content_type, LABEL_SCHEMA, "Read the nutrition label in this photo.")
+    if blocked:
+        return LabelResult(model_name=model, is_label=False, per_serving={k: None for k in LABEL_FIELDS},
+                           message="This photo couldn't be read. Type the values from the label instead.")
+    try:
+        return parse_label(text, model)
+    except (ValueError, TypeError, AttributeError) as e:
+        raise AssistantUnavailable(502, "The label reading came back incomplete. Try again.") from e
 
 
 def get_recognizer() -> FoodRecognizer:

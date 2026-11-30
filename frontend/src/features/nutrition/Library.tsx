@@ -6,6 +6,7 @@ import { allFoods, foodById } from '@/store/selectors'
 import { Button, Card, CardBody, CardHeader, Field, Input, Notice, Select } from '@/components/ui'
 import { uid } from '@/lib/utils'
 import { MEALS, NutrientBreakdown } from './components'
+import { FillFromLabel, type LabelFill } from './FillFromLabel'
 
 const CUSTOM_FIELDS: { key: NutrientKey; label: string; required?: boolean }[] = [
   { key: 'kcal', label: 'Calories (kcal)', required: true },
@@ -24,6 +25,16 @@ export function CustomFoodForm() {
   const [vals, setVals] = useState<Record<string, string>>({})
   const [msg, setMsg] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const [filledBy, setFilledBy] = useState<string | null>(null)
+
+  const fill = (f: LabelFill) => {
+    if (f.name) setName(f.name)
+    if (f.servingG) setServing(f.servingG)
+    setVals(Object.fromEntries(Object.entries(f.values).map(([k, v]) => [k, String(v)])))
+    setFilledBy(f.source)
+    setError(null)
+    setMsg(null)
+  }
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -39,19 +50,22 @@ export function CustomFoodForm() {
     for (const f of CUSTOM_FIELDS) per100g[f.key] = vals[f.key] ? (Number(vals[f.key]) * 100) / serving : null
     const food: Food = {
       id: `custom-${uid()}`, name: name.trim(), category: 'dish', per100g, servings: [{ label: `1 serving (${serving} g)`, grams: serving }],
-      source: { origin: 'user', label: 'User-entered', verifiedAt: null }, allergens: [], tags: [], costTier: 'medium', custom: true,
+      source: { origin: 'user', label: filledBy === 'label' ? 'User-entered (label read by AI, checked by you)' : 'User-entered', verifiedAt: null },
+      allergens: [], tags: [], costTier: 'medium', custom: true,
     }
     add(food)
     setMsg(`${food.name} saved to your foods.`)
     setError(null)
     setName('')
     setVals({})
+    setFilledBy(null)
   }
 
   return (
     <Card>
       <CardHeader title="Create custom food" subtitle="Enter values from the label, per serving. Blank optional fields are stored as unknown." />
-      <CardBody>
+      <CardBody className="space-y-4">
+        <FillFromLabel onFill={fill} />
         <form onSubmit={submit} className="space-y-3">
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Food name" htmlFor="cf-name"><Input id="cf-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Tita's chicken tinola" /></Field>

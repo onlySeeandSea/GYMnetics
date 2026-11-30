@@ -19,10 +19,11 @@ export function OnboardingPage() {
   const { draft, set } = useProfileDraft(existing)
   const [step, setStep] = useState(0)
   const [touched, setTouched] = useState(false)
-  const errors = touched ? fieldErrors(draft) : {}
+  const units = useApp((s) => s.units)
+  const errors = touched ? fieldErrors(draft, units) : {}
 
   const stepValid = () => {
-    const e = fieldErrors(draft)
+    const e = fieldErrors(draft, units)
     if (step === 0) return !e.age && !e.heightCm && !e.weightKg && !e.targetWeightKg && !e.bodyFatPct
     if (step === 1) return !e.trainingDaysPerWeek
     return true

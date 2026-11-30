@@ -7,6 +7,7 @@ import type { BehaviorEvent, FeedbackKind, PersonalizationProfile } from '@/doma
 import { defaultProfile } from '@/domain/personalization'
 import type { RoutineTemplate } from '@/data/exercises'
 import type { HydrationInputs } from '@/domain/hydration'
+import { DEFAULT_UNITS, type Units } from '@/domain/units'
 import { uid, todayISO } from '@/lib/utils'
 import type { SleepEntry } from '@/domain/sleep'
 import { photoStore } from '@/services/photoStore'
@@ -113,6 +114,8 @@ export interface AppSettings {
   widgets: { order: WidgetId[]; hidden: WidgetId[] }
   hydration: Omit<HydrationInputs, 'weightKg'>
   activeRoutineId: string
+  /** Display units (kg/lb, cm/in). Data is always stored in kg and cm. Optional for settings synced before 0.13. */
+  units?: Units
   updatedAt: string
 }
 
@@ -139,6 +142,8 @@ export interface AppState {
   supplementLogs: SupplementLog[]
   waterLogs: WaterLog[]
   sleepLogs: SleepLog[]
+  /** Display units. Synced with the other app settings. */
+  units: Units
   hydration: Omit<HydrationInputs, 'weightKg'>
   weights: WeightLog[]
   measurements: MeasurementLog[]
@@ -174,6 +179,7 @@ export interface AppState {
   logWater: (ml: number) => void
   removeWaterLog: (id: string) => void
   setHydration: (h: Partial<AppState['hydration']>) => void
+  setUnits: (u: Partial<Units>) => void
   logWeight: (kg: number, date?: string) => void
   /** One entry per wake date; logging the same date again updates it. */
   logSleep: (e: Omit<SleepLog, 'id'>) => void
@@ -212,6 +218,7 @@ const initial = {
   supplementLogs: [],
   waterLogs: [],
   sleepLogs: [],
+  units: DEFAULT_UNITS,
   hydration: { exerciseMinutes: 60, sweatRate: 'average' as const, climate: 'hot_humid' as const, fluidRestricted: false, restrictionMl: null },
   weights: [],
   measurements: [],
@@ -285,6 +292,7 @@ export const useApp = create<AppState>()(
         })),
       removeWaterLog: (id) => set((s) => ({ waterLogs: s.waterLogs.filter((w) => w.id !== id), tombstones: [...s.tombstones, tomb('waterLogs', id)] })),
       setHydration: (h) => set((s) => ({ hydration: { ...s.hydration, ...h }, settingsUpdatedAt: now() })),
+      setUnits: (u) => set((s) => ({ units: { ...s.units, ...u }, settingsUpdatedAt: now() })),
 
       logSleep: (e) =>
         set((s) => {

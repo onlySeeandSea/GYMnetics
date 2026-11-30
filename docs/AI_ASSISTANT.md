@@ -111,6 +111,20 @@ a one-time consent on each device. On Claude, a 1280 px photo is roughly 1,600 i
 effort, a scan is estimated to cost around a cent on Opus 5.5 (unmeasured). On Gemini's free tier it costs nothing
 within the daily limits.
 
+## Nutrition labels
+
+When creating a custom food, "Scan label" sends a photo of the Nutrition Facts panel (resized to 1600 px) and the
+model copies the printed per-serving values: energy (kcal only; kJ-only labels are left blank), protein, carbohydrate,
+fat, fiber, sugar, saturated fat and sodium. Anything not printed or not legible comes back blank, impossible values
+are dropped, and the user checks the filled form before saving. It uses the same consent and daily photo allowance as
+meal scans. Checked live once on a rendered label: all eight values were read correctly.
+
+## Coach card and shortcuts
+
+The dashboard shows an AI coach card when the server has AI. "Get today's tip" asks one question and keeps the answer
+on the device for the rest of the day. "Ask AI" buttons on Nutrition, Workouts, Sleep and Progress open the Assistant
+with a question filled in; nothing is sent until the user presses send.
+
 ## Limits
 
 - Tested with stand-ins for both APIs (request shape, errors, refusals, photo results) and end-to-end with no key.
