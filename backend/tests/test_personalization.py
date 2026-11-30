@@ -42,7 +42,9 @@ def test_explicit_preferences_override_inferred(client):
 
 
 def test_inference_never_downgrades_explicit(db_session):
+    from app.modules.users.models import User
     with db_session() as db:
+        db.add(User(id="x")); db.commit()  # PostgreSQL enforces the foreign key
         svc.set_preference(db, "x", "favorite_food", "kamote", "explicit")
         p = svc.set_preference(db, "x", "favorite_food", "kamote", "inferred", 0.5)
         assert p.status == "explicit"

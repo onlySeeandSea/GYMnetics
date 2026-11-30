@@ -51,4 +51,4 @@ Legend: ✅ done · 🟡 partial · ⏳ planned
 
 The app is free, with AI on Gemini's free tier when the server has a key (D47). Next: measure answer quality and photo
 accuracy with real questions and weighed meals, build and test the Android APK on a device (needs Android Studio on
-your computer), more UI/UX work, and deployment to free hosting if you want the website public.
+your computer), and more UI/UX work. Free hosting for the API is ready to set up ([DEPLOYMENT.md](DEPLOYMENT.md)).

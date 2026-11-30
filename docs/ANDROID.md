@@ -27,6 +27,7 @@ In Android Studio: **Build → Build App Bundle(s) / APK(s) → Build APK(s)**. 
 phone. Run `npm run android:sync` again after every web change.
 
 Without `VITE_API_URL` the app still works fully offline on the phone; only accounts and sync are unavailable.
+The GitHub Actions build reads the repository variable `VITE_API_URL`; see [DEPLOYMENT.md](DEPLOYMENT.md) for a free HTTPS backend.
 
 ### Testing against a backend on your computer
 

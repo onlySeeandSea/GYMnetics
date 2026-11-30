@@ -1,5 +1,6 @@
 from functools import lru_cache
 
+from pydantic import field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -9,7 +10,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_prefix="GYMNETICS_", extra="ignore")
 
     app_name: str = "GYMnetics API"
-    version: str = "0.13.0"
+    version: str = "0.13.1"
     # SQLite for local prototyping; set GYMNETICS_DATABASE_URL to a PostgreSQL URL in production,
     # e.g. postgresql+psycopg://gymnetics:<password>@localhost:5432/gymnetics
     database_url: str = "sqlite:///./gymnetics.db"
@@ -56,6 +57,16 @@ class Settings(BaseSettings):
     # Food photo recognition uses the same provider and model. Photos per user per day; 0 = no limit.
     scanner_daily_limit: int = 20
     scanner_effort: str = "low"
+
+    @field_validator("database_url")
+    @classmethod
+    def _use_psycopg3(cls, url: str) -> str:
+        """Hosts such as Neon and Render hand out postgres:// or postgresql:// URLs, which SQLAlchemy would open
+        with psycopg2 (not installed). Point them at psycopg 3, which requirements.txt installs."""
+        for prefix in ("postgres://", "postgresql://"):
+            if url.startswith(prefix):
+                return "postgresql+psycopg://" + url[len(prefix):]
+        return url
 
     @property
     def dev_header_enabled(self) -> bool:

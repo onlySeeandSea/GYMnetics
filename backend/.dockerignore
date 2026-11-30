@@ -1,0 +1,11 @@
+.env
+.env.*
+*.db
+*.db-journal
+.venv
+__pycache__
+**/__pycache__
+.pytest_cache
+tests
+evals
+requirements-dev.txt

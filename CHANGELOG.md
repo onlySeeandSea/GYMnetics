@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.13.1 — 2026-11-30 — Free cloud hosting
+
+### Added
+- **Deploy to free hosting.** `render.yaml` and `backend/Dockerfile` run the API on Render's free web service with a free Neon Postgres database. Step-by-step guide: [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). Secrets are entered in Render's dashboard, never stored in the repository.
+- **Backend tests on GitHub** (`.github/workflows/backend.yml`): the suite on SQLite and PostgreSQL, a check that migrations apply on PostgreSQL and match the models, and a container start-up check. Render deploys only after they pass.
+
+### Changed
+- `GYMNETICS_DATABASE_URL` accepts the `postgresql://` and `postgres://` URLs hosts hand out (they are opened with psycopg 3).
+- Set `GYMNETICS_TEST_DATABASE_URL` to run the backend tests on PostgreSQL.
+
 ## 0.13.0 — 2026-11-30 — Phone feedback, kg/lb, more AI
 
 ### Added

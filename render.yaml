@@ -1,0 +1,33 @@
+# Render Blueprint: the GYMnetics API on Render's free web service. Step-by-step setup: docs/DEPLOYMENT.md.
+# The database is a free Neon Postgres (Render's own free Postgres is deleted after 30 days).
+# Secrets are typed into Render's dashboard when the Blueprint is created; none are stored in this file.
+services:
+  - type: web
+    name: gymnetics-api
+    runtime: docker
+    plan: free
+    region: singapore
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - backend/**
+      ignoredPaths:
+        - backend/tests/**
+        - backend/evals/**
+    envVars:
+      - key: GYMNETICS_ENVIRONMENT
+        value: production
+      - key: GYMNETICS_JWT_SECRET
+        generateValue: true
+      # Neon connection string (postgresql://...?sslmode=require). Prompted for at creation.
+      - key: GYMNETICS_DATABASE_URL
+        sync: false
+      # Google AI Studio key for the assistant, food photos and label scans. Prompted for at creation.
+      - key: GYMNETICS_GEMINI_API_KEY
+        sync: false
+      # Free key from https://api.data.gov/signup/ for USDA food search. Optional; leave blank to skip USDA.
+      - key: GYMNETICS_USDA_API_KEY
+        sync: false

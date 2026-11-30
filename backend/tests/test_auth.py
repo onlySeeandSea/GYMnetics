@@ -65,6 +65,16 @@ def test_production_settings_are_locked_down():
     Settings(environment="production", jwt_secret="x" * 40).validate_for_production()
 
 
+def test_hosted_postgres_urls_use_psycopg3():
+    neon = "postgresql://u:p@ep-x.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require"
+    assert Settings(database_url=neon).database_url == neon.replace("postgresql://", "postgresql+psycopg://", 1)
+    assert Settings(database_url="postgres://u:p@h/db").database_url == "postgresql+psycopg://u:p@h/db"
+    assert Settings(database_url="postgresql+psycopg://u:p@h/db").database_url == "postgresql+psycopg://u:p@h/db"
+    assert Settings(database_url="sqlite:///./x.db").database_url == "sqlite:///./x.db"
+    from sqlalchemy.engine import make_url
+    assert make_url(Settings(database_url=neon).database_url).get_driver_name() == "psycopg"
+
+
 def test_export_never_contains_password_hash(client):
     t = register(client).json()["access_token"]
     assert "password_hash" not in str(client.get("/api/me/export", headers=bearer(t)).json())

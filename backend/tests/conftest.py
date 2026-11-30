@@ -1,3 +1,5 @@
+import os
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -31,7 +33,14 @@ def _reset_rate_limits():
 
 @pytest.fixture()
 def db_session():
-    engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
+    # Set GYMNETICS_TEST_DATABASE_URL to run the suite on PostgreSQL (its tables are dropped and recreated per test).
+    url = os.environ.get("GYMNETICS_TEST_DATABASE_URL")
+    if url:
+        from app.core.config import Settings
+        engine = create_engine(Settings(database_url=url).database_url)
+        Base.metadata.drop_all(engine)
+    else:
+        engine = create_engine("sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool)
     Base.metadata.create_all(engine)
     Session = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
     with Session() as s:
